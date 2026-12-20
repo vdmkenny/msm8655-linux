@@ -98,6 +98,7 @@ static const struct {
  * @name:		name of this edge
  * @of_node:		of_node handle for information related to this edge
  * @edge_id:		identifier of this edge
+ * @legacy:		modem implies the transfer type of its channels
  * @remote_pid:		identifier of remote processor
  * @irq:		interrupt for signals on this edge
  * @ipc_regmap:		regmap handle holding the outgoing ipc register
@@ -120,6 +121,7 @@ struct qcom_smd_edge {
 
 	struct device_node *of_node;
 	unsigned edge_id;
+	bool legacy;
 	unsigned remote_pid;
 
 	int irq;
@@ -357,6 +359,9 @@ struct qcom_smd_alloc_entry {
 #define SMD_CHANNEL_FLAGS_EDGE_MASK	0xff
 #define SMD_CHANNEL_FLAGS_STREAM	BIT(8)
 #define SMD_CHANNEL_FLAGS_PACKET	BIT(9)
+
+#define SMD_LEGACY_PACKET_CID		1
+#define SMD_LEGACY_LAST_FIXED_CID	4
 
 /*
  * Each smd packet contains a 20 byte header, with the first 4 being the length
@@ -1198,6 +1203,19 @@ free_channel:
 }
 
 /*
+ * Modems that predate the transfer type field leave it zero. The channel
+ * number then implies the type, and two families of channels are streams
+ * whatever their number.
+ */
+static bool qcom_smd_legacy_channel_is_packet(const u8 *name, u32 cid)
+{
+	if (!strncmp(name, "DAL", 3) || !strncmp(name, "RPCCALL_QDSP", 12))
+		return false;
+
+	return cid == SMD_LEGACY_PACKET_CID || cid > SMD_LEGACY_LAST_FIXED_CID;
+}
+
+/*
  * Scans the allocation table for any newly allocated channels, calls
  * qcom_smd_create_channel() to create representations of these and add
  * them to the edge's list of channels.
@@ -1233,13 +1251,16 @@ static void qcom_channel_scan_worker(struct work_struct *work)
 			if (!entry->name[0])
 				continue;
 
-			if (!(eflags & SMD_CHANNEL_FLAGS_PACKET))
-				continue;
-
 			if ((eflags & SMD_CHANNEL_FLAGS_EDGE_MASK) != edge->edge_id)
 				continue;
 
 			cid = le32_to_cpu(entry->cid);
+			if (!(eflags & SMD_CHANNEL_FLAGS_PACKET) &&
+			    !(edge->legacy &&
+			      !(eflags & SMD_CHANNEL_FLAGS_STREAM) &&
+			      qcom_smd_legacy_channel_is_packet(entry->name, cid)))
+				continue;
+
 			info_id = smem_items[tbl].info_base_id + cid;
 			fifo_id = smem_items[tbl].fifo_base_id + cid;
 
@@ -1352,6 +1373,8 @@ static int qcom_smd_parse_edge(struct device *dev,
 	INIT_WORK(&edge->state_work, qcom_channel_state_worker);
 
 	edge->of_node = of_node_get(node);
+	edge->legacy = of_device_is_compatible(dev->parent->of_node,
+					       "qcom,msm7630-smd");
 
 	key = "qcom,smd-edge";
 	ret = of_property_read_u32(node, key, &edge->edge_id);
