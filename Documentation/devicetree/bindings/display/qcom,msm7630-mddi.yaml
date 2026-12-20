@@ -1,0 +1,87 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/qcom,msm7630-mddi.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm MDDI host controller
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description:
+  Host controller of the Mobile Display Digital Interface on the MSM7x30 and
+  MSM8x55 SoCs. It serialises the pixel stream of the display controller to
+  a display client and carries register access to that client.
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-mddi
+      - items:
+          - enum:
+              - qcom,msm7230-mddi
+              - qcom,msm8255-mddi
+              - qcom,msm8655-mddi
+          - const: qcom,msm7630-mddi
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    minItems: 2
+    items:
+      - description: Link clock
+      - description: Register interface clock
+      - description: Bus clock the link clock depends on
+
+  clock-names:
+    minItems: 2
+    items:
+      - const: core
+      - const: iface
+      - const: bus
+
+  qcom,mddi-type:
+    $ref: /schemas/types.yaml#/definitions/uint32
+    description:
+      MDDI interface type of the client. Type 1 has one data pair, type 2
+      has two.
+    enum: [1, 2]
+    default: 1
+
+  panel:
+    $ref: /schemas/display/panel/panel-common.yaml#
+    description: The display client on the link.
+    additionalProperties: true
+
+    properties:
+      compatible: true
+
+    required:
+      - compatible
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - clock-names
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qcom,msm7630-proc-comm.h>
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    mddi@ad600000 {
+        compatible = "qcom,msm8655-mddi", "qcom,msm7630-mddi";
+        reg = <0xad600000 0x1000>;
+        interrupts = <44 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&pcom PCOM_PMDH_CLK>, <&pcom PCOM_PMDH_P_CLK>;
+        clock-names = "core", "iface";
+    };
