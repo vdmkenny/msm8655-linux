@@ -6,6 +6,7 @@ obj-$(CONFIG_STI_CORE)            += sticore.o
 obj-$(CONFIG_VGASTATE)            += vgastate.o
 obj-$(CONFIG_VIDEO)               += cmdline.o nomodeset.o
 obj-$(CONFIG_HDMI)                += hdmi.o
+obj-$(CONFIG_QCOM_MDDI)           += qcom-mddi.o
 
 screen_info-y			  := screen_info_generic.o
 screen_info-$(CONFIG_PCI)         += screen_info_pci.o

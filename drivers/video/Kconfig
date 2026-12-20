@@ -50,6 +50,20 @@ endmenu
 
 source "drivers/video/backlight/Kconfig"
 
+config QCOM_MDDI
+	tristate "Qualcomm MDDI host controller"
+	depends on ARCH_QCOM || COMPILE_TEST
+	depends on HAS_DMA && OF
+	select REGMAP
+	help
+	  Support for the MDDI host controller of the Qualcomm MSM7x30
+	  and MSM8x55 SoCs. It brings up the serial link to an MDDI
+	  display panel and gives the panel driver access to the panel
+	  registers.
+
+	  To compile this driver as a module, choose M here. The module
+	  will be called qcom-mddi.
+
 config VGASTATE
        tristate
        default n
