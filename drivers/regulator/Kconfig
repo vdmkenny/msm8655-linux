@@ -1112,6 +1112,17 @@ config REGULATOR_QCOM_REFGEN
 	  Say M here if you want to include support for this regulator as
 	  a module. The module will be named "qcom-refgen-regulator".
 
+config REGULATOR_QCOM_MSM7X30_SAW
+	tristate "Qualcomm MSM7x30 SAW regulator driver"
+	depends on ARCH_QCOM || COMPILE_TEST
+	help
+	  If you say yes to this option, support will be included for the
+	  CPU core supply of Qualcomm MSM7x30 and MSM8x55 devices, which
+	  the SPM/AVS wrapper sets on the PMIC.
+
+	  Say M here if you want to include this driver as a module. The
+	  module will be named "qcom-msm7x30-saw-regulator".
+
 config REGULATOR_QCOM_PROC_COMM
 	tristate "Qualcomm proc_comm regulator driver"
 	depends on QCOM_PROC_COMM
