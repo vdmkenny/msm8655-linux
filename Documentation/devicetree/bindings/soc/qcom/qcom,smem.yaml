@@ -17,7 +17,18 @@ description:
 
 properties:
   compatible:
-    const: qcom,smem
+    oneOf:
+      - const: qcom,smem
+      - items:
+          - const: qcom,msm7630-smem
+          - const: qcom,smem
+      - items:
+          - enum:
+              - qcom,msm7230-smem
+              - qcom,msm8255-smem
+              - qcom,msm8655-smem
+          - const: qcom,msm7630-smem
+          - const: qcom,smem
 
   reg:
     maxItems: 1
@@ -37,7 +48,19 @@ properties:
 
 required:
   - compatible
-  - hwlocks
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: qcom,msm7630-smem
+    then:
+      properties:
+        hwlocks: false
+    else:
+      required:
+        - hwlocks
 
 oneOf:
   - required:
