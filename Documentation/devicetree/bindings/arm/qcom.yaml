@@ -57,6 +57,12 @@ properties:
 
       - items:
           - enum:
+              - blackberry,bold-9900
+              - blackberry,bold-9930
+          - const: qcom,msm8655
+
+      - items:
+          - enum:
               - qcom,apq8084-mtp
               - qcom,apq8084-sbc
           - const: qcom,apq8084
