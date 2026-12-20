@@ -164,6 +164,18 @@ config DRM_PANEL_LVDS
 	  handling of power supplies or control signals. It implements automatic
 	  backlight handling if the panel is attached to a backlight controller.
 
+config DRM_PANEL_MDDI
+	tristate "Generic MDDI panel driver"
+	depends on OF
+	depends on BACKLIGHT_CLASS_DEVICE
+	select VIDEOMODE_HELPERS
+	help
+	  This driver supports panels on a Mobile Display Digital Interface
+	  link that need no register setup of their own. The display mode
+	  and the pixel width come from the device tree. It implements
+	  automatic backlight handling if the panel is attached to a
+	  backlight controller.
+
 config DRM_PANEL_HIMAX_HX8279
 	tristate "Himax HX8279-based panels"
 	depends on OF
