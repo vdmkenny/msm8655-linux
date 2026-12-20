@@ -1,0 +1,28 @@
+// SPDX-License-Identifier: GPL-2.0-only
+
+#include "qcom-msm7630.dtsi"
+
+/ {
+	model = "Qualcomm MSM8655";
+	compatible = "qcom,msm8655";
+};
+
+&apcs {
+	compatible = "qcom,msm8655-apcs", "syscon";
+};
+
+&gcc {
+	compatible = "qcom,msm8655-gcc", "qcom,msm7630-gcc";
+};
+
+&intc {
+	compatible = "qcom,msm8655-vic", "qcom,msm7630-vic";
+};
+
+&pcom {
+	compatible = "qcom,msm8655-proc-comm", "qcom,msm7630-proc-comm";
+};
+
+&tlmm {
+	compatible = "qcom,msm8655-pinctrl", "qcom,msm7630-pinctrl";
+};

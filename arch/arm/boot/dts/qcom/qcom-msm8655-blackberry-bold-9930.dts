@@ -1,0 +1,7 @@
+// SPDX-License-Identifier: GPL-2.0-only
+#include "qcom-msm8655-blackberry-bold-common.dtsi"
+
+/ {
+	model = "BlackBerry Bold 9930";
+	compatible = "blackberry,bold-9930", "qcom,msm8655";
+};

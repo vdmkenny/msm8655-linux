@@ -1,0 +1,450 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/dts-v1/;
+
+#include <dt-bindings/clock/qcom,msm7630-gcc.h>
+#include <dt-bindings/clock/qcom,msm7630-proc-comm.h>
+#include <dt-bindings/interrupt-controller/irq.h>
+
+/ {
+	#address-cells = <1>;
+	#size-cells = <1>;
+	model = "Qualcomm MSM7630";
+	compatible = "qcom,msm7630";
+	interrupt-parent = <&intc>;
+
+	clocks {
+		tcxo: tcxo-clk {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <19200000>;
+			clock-output-names = "tcxo";
+		};
+
+		lpxo: lpxo-clk {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <24576000>;
+			clock-output-names = "lpxo";
+		};
+
+		sleep_clk: sleep-clk {
+			compatible = "fixed-clock";
+			#clock-cells = <0>;
+			clock-frequency = <32768>;
+			clock-output-names = "sleep_clk";
+		};
+	};
+
+	cpus {
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		cpu@0 {
+			compatible = "qcom,scorpion";
+			device_type = "cpu";
+			reg = <0>;
+		};
+	};
+
+	pmu {
+		compatible = "qcom,scorpion-pmu";
+		interrupts = <9 IRQ_TYPE_LEVEL_HIGH>;
+	};
+
+	pcom: proc-comm {
+		compatible = "qcom,msm7630-proc-comm";
+		memory-region = <&smem_region>;
+		qcom,ipc = <&apcs 8 6>;
+		#clock-cells = <1>;
+		#reset-cells = <1>;
+
+		regulators {
+			pm8058_s0: s0 {
+			};
+
+			pm8058_s1: s1 {
+			};
+
+			pm8058_s2: s2 {
+			};
+
+			pm8058_s3: s3 {
+			};
+
+			pm8058_s4: s4 {
+			};
+
+			pm8058_l0: l0 {
+			};
+
+			pm8058_l2: l2 {
+			};
+
+			pm8058_l3: l3 {
+			};
+
+			pm8058_l4: l4 {
+			};
+
+			pm8058_l5: l5 {
+			};
+
+			pm8058_l6: l6 {
+			};
+
+			pm8058_l7: l7 {
+			};
+
+			pm8058_l8: l8 {
+			};
+
+			pm8058_l9: l9 {
+			};
+
+			pm8058_l10: l10 {
+			};
+
+			pm8058_l11: l11 {
+			};
+
+			pm8058_l12: l12 {
+			};
+
+			pm8058_l13: l13 {
+			};
+
+			pm8058_l14: l14 {
+			};
+
+			pm8058_l15: l15 {
+			};
+
+			pm8058_l16: l16 {
+			};
+
+			pm8058_l17: l17 {
+			};
+
+			pm8058_l18: l18 {
+			};
+
+			pm8058_l19: l19 {
+			};
+
+			pm8058_l20: l20 {
+			};
+
+			pm8058_l21: l21 {
+			};
+
+			pm8058_l22: l22 {
+			};
+
+			pm8058_l23: l23 {
+			};
+
+			pm8058_l24: l24 {
+			};
+
+			pm8058_l25: l25 {
+			};
+
+			pm8058_lvs0: lvs0 {
+			};
+
+			pm8058_lvs1: lvs1 {
+			};
+
+			pm8058_ncp: ncp {
+			};
+		};
+	};
+
+	soc: soc {
+		compatible = "simple-bus";
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		sdcc1: mmc@a0400000 {
+			compatible = "arm,pl18x", "arm,primecell";
+			arm,primecell-periphid = <0x00051180>;
+			reg = <0xa0400000 0x1000>;
+			interrupts = <94 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc SDC1_CLK>, <&gcc SDC1_P_CLK>;
+			clock-names = "mclk", "apb_pclk";
+			status = "disabled";
+		};
+
+		sdcc2: mmc@a0500000 {
+			compatible = "arm,pl18x", "arm,primecell";
+			arm,primecell-periphid = <0x00051180>;
+			reg = <0xa0500000 0x1000>;
+			interrupts = <98 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc SDC2_CLK>, <&gcc SDC2_P_CLK>;
+			clock-names = "mclk", "apb_pclk";
+			status = "disabled";
+		};
+
+		sdcc3: mmc@a3000000 {
+			compatible = "arm,pl18x", "arm,primecell";
+			arm,primecell-periphid = <0x00051180>;
+			reg = <0xa3000000 0x1000>;
+			interrupts = <96 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc SDC3_CLK>, <&gcc SDC3_P_CLK>;
+			clock-names = "mclk", "apb_pclk";
+			status = "disabled";
+		};
+
+		sdcc4: mmc@a3100000 {
+			compatible = "arm,pl18x", "arm,primecell";
+			arm,primecell-periphid = <0x00051180>;
+			reg = <0xa3100000 0x1000>;
+			interrupts = <100 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc SDC4_CLK>, <&gcc SDC4_P_CLK>;
+			clock-names = "mclk", "apb_pclk";
+			status = "disabled";
+		};
+
+		uartdm2: serial@a3200000 {
+			compatible = "qcom,msm-uartdm-v1.1", "qcom,msm-uartdm";
+			reg = <0xa3200000 0x1000>;
+			interrupts = <75 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc UART2DM_CLK>, <&gcc UART2DM_P_CLK>;
+			clock-names = "core", "iface";
+			status = "disabled";
+		};
+
+		uartdm1: serial@a3300000 {
+			compatible = "qcom,msm-uartdm-v1.1", "qcom,msm-uartdm";
+			reg = <0xa3300000 0x1000>;
+			interrupts = <73 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc UART1DM_CLK>, <&gcc UART1DM_P_CLK>;
+			clock-names = "core", "iface";
+			status = "disabled";
+		};
+
+		usb: usb@a3600000 {
+			compatible = "qcom,ci-hdrc";
+			reg = <0xa3600000 0x200>, <0xa3600200 0x200>;
+			interrupts = <60 IRQ_TYPE_LEVEL_HIGH>;
+			dr_mode = "peripheral";
+			phy_type = "ulpi";
+			clocks = <&gcc USB_HS_CORE_CLK>, <&gcc USB_HS_P_CLK>;
+			clock-names = "core", "iface";
+			assigned-clocks = <&gcc USB_HS_SRC>;
+			assigned-clock-rates = <60000000>;
+			resets = <&pcom PCOM_USB_HS_CLK>;
+			reset-names = "core";
+			status = "disabled";
+		};
+
+		gcc: clock-controller@ab800000 {
+			compatible = "qcom,msm7630-gcc";
+			reg = <0xab800000 0x202000>;
+			clocks = <&tcxo>, <&lpxo>,
+				 <&pcom PCOM_ADM_CLK>,
+				 <&pcom PCOM_CAMIF_PAD_P_CLK>,
+				 <&pcom PCOM_SDC1_P_CLK>,
+				 <&pcom PCOM_SDC2_P_CLK>,
+				 <&pcom PCOM_SDC3_P_CLK>,
+				 <&pcom PCOM_SDC4_P_CLK>,
+				 <&pcom PCOM_USB_HS_P_CLK>,
+				 <&pcom PCOM_I2C_CLK>,
+				 <&pcom PCOM_I2C_2_CLK>,
+				 <&pcom PCOM_QUP_I2C_CLK>,
+				 <&pcom PCOM_UART1_CLK>,
+				 <&pcom PCOM_UART2_CLK>,
+				 <&pcom PCOM_UART1DM_CLK>,
+				 <&pcom PCOM_UART2DM_CLK>,
+				 <&pcom PCOM_SDC1_CLK>,
+				 <&pcom PCOM_SDC2_CLK>,
+				 <&pcom PCOM_SDC3_CLK>,
+				 <&pcom PCOM_SDC4_CLK>,
+				 <&pcom PCOM_USB_HS_CLK>,
+				 <&pcom PCOM_USB_HS_CORE_CLK>,
+				 <&pcom PCOM_AXI_ROTATOR_CLK>,
+				 <&pcom PCOM_CSI0_P_CLK>,
+				 <&pcom PCOM_EMDH_P_CLK>,
+				 <&pcom PCOM_GRP_2D_P_CLK>,
+				 <&pcom PCOM_GRP_3D_P_CLK>,
+				 <&pcom PCOM_JPEG_P_CLK>,
+				 <&pcom PCOM_LPA_P_CLK>,
+				 <&pcom PCOM_MDP_P_CLK>,
+				 <&pcom PCOM_MFC_P_CLK>,
+				 <&pcom PCOM_PMDH_P_CLK>,
+				 <&pcom PCOM_ROTATOR_IMEM_CLK>,
+				 <&pcom PCOM_ROTATOR_P_CLK>,
+				 <&pcom PCOM_VFE_P_CLK>,
+				 <&pcom PCOM_EMDH_CLK>,
+				 <&pcom PCOM_PMDH_CLK>,
+				 <&pcom PCOM_GRP_2D_CLK>,
+				 <&pcom PCOM_GRP_3D_CLK>,
+				 <&pcom PCOM_IMEM_CLK>,
+				 <&pcom PCOM_MDP_CLK>,
+				 <&pcom PCOM_MDP_LCDC_PCLK_CLK>,
+				 <&pcom PCOM_MDP_LCDC_PAD_PCLK_CLK>,
+				 <&pcom PCOM_MDP_VSYNC_CLK>,
+				 <&pcom PCOM_MDC_CLK>,
+				 <&pcom PCOM_TV_DAC_CLK>,
+				 <&pcom PCOM_TV_ENC_CLK>,
+				 <&pcom PCOM_HDMI_CLK>,
+				 <&pcom PCOM_JPEG_CLK>,
+				 <&pcom PCOM_VFE_CLK>,
+				 <&pcom PCOM_VFE_MDC_CLK>,
+				 <&pcom PCOM_VFE_CAMIF_CLK>,
+				 <&pcom PCOM_CAM_M_CLK>,
+				 <&pcom PCOM_CSI0_CLK>,
+				 <&pcom PCOM_CSI0_VFE_CLK>,
+				 <&pcom PCOM_VPE_CLK>,
+				 <&pcom PCOM_MFC_CLK>,
+				 <&pcom PCOM_MFC_DIV2_CLK>,
+				 <&pcom PCOM_MI2S_CODEC_RX_M_CLK>,
+				 <&pcom PCOM_MI2S_CODEC_RX_S_CLK>,
+				 <&pcom PCOM_MI2S_CODEC_TX_M_CLK>,
+				 <&pcom PCOM_MI2S_CODEC_TX_S_CLK>,
+				 <&pcom PCOM_MI2S_M_CLK>,
+				 <&pcom PCOM_MI2S_S_CLK>,
+				 <&pcom PCOM_SDAC_CLK>,
+				 <&pcom PCOM_SDAC_M_CLK>,
+				 <&pcom PCOM_LPA_CODEC_CLK>,
+				 <&pcom PCOM_LPA_CORE_CLK>;
+			clock-names = "tcxo", "lpxo",
+				      "adm_clk",
+				      "camif_pad_p_clk",
+				      "sdc1_p_clk",
+				      "sdc2_p_clk",
+				      "sdc3_p_clk",
+				      "sdc4_p_clk",
+				      "usb_hs_p_clk",
+				      "i2c_clk",
+				      "i2c_2_clk",
+				      "qup_i2c_clk",
+				      "uart1_clk",
+				      "uart2_clk",
+				      "uart1dm_clk",
+				      "uart2dm_clk",
+				      "sdc1_clk",
+				      "sdc2_clk",
+				      "sdc3_clk",
+				      "sdc4_clk",
+				      "usb_hs_clk",
+				      "usb_hs_core_clk",
+				      "axi_rotator_clk",
+				      "csi0_p_clk",
+				      "emdh_p_clk",
+				      "grp_2d_p_clk",
+				      "grp_3d_p_clk",
+				      "jpeg_p_clk",
+				      "lpa_p_clk",
+				      "mdp_p_clk",
+				      "mfc_p_clk",
+				      "pmdh_p_clk",
+				      "rotator_imem_clk",
+				      "rotator_p_clk",
+				      "vfe_p_clk",
+				      "emdh_clk",
+				      "pmdh_clk",
+				      "grp_2d_clk",
+				      "grp_3d_clk",
+				      "imem_clk",
+				      "mdp_clk",
+				      "mdp_lcdc_pclk_clk",
+				      "mdp_lcdc_pad_pclk_clk",
+				      "mdp_vsync_clk",
+				      "mdc_clk",
+				      "tv_dac_clk",
+				      "tv_enc_clk",
+				      "hdmi_clk",
+				      "jpeg_clk",
+				      "vfe_clk",
+				      "vfe_mdc_clk",
+				      "vfe_camif_clk",
+				      "cam_m_clk",
+				      "csi0_clk",
+				      "csi0_vfe_clk",
+				      "vpe_clk",
+				      "mfc_clk",
+				      "mfc_div2_clk",
+				      "mi2s_codec_rx_m_clk",
+				      "mi2s_codec_rx_s_clk",
+				      "mi2s_codec_tx_m_clk",
+				      "mi2s_codec_tx_s_clk",
+				      "mi2s_m_clk",
+				      "mi2s_s_clk",
+				      "sdac_clk",
+				      "sdac_m_clk",
+				      "lpa_codec_clk",
+				      "lpa_core_clk";
+			#clock-cells = <1>;
+		};
+
+		tlmm: pinctrl@ac001000 {
+			compatible = "qcom,msm7630-pinctrl";
+			reg = <0xac001000 0x1000>, <0xac101000 0x1000>;
+			interrupts = <50 IRQ_TYPE_LEVEL_HIGH>,
+				     <51 IRQ_TYPE_LEVEL_HIGH>;
+			gpio-controller;
+			#gpio-cells = <2>;
+			gpio-ranges = <&tlmm 0 0 182>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+
+		uart1: serial@aca00000 {
+			compatible = "qcom,msm-uart";
+			reg = <0xaca00000 0x1000>;
+			interrupts = <67 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc UART1_CLK>;
+			clock-names = "core";
+			status = "disabled";
+		};
+
+		uart2: serial@acb00000 {
+			compatible = "qcom,msm-uart";
+			reg = <0xacb00000 0x1000>;
+			interrupts = <69 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&gcc UART2_CLK>;
+			clock-names = "core";
+			status = "disabled";
+		};
+
+		uart3: serial@acc00000 {
+			compatible = "qcom,msm-uart";
+			reg = <0xacc00000 0x1000>;
+			interrupts = <71 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&pcom PCOM_UART3_CLK>;
+			clock-names = "core";
+			status = "disabled";
+		};
+
+		ssbi: ssbi@ad900000 {
+			compatible = "qcom,ssbi";
+			reg = <0xad900000 0x1000>;
+			qcom,controller-type = "ssbi2";
+		};
+
+		intc: interrupt-controller@c0080000 {
+			compatible = "qcom,msm7630-vic";
+			reg = <0xc0080000 0x1000>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+
+		timer@c0100000 {
+			compatible = "qcom,scss-timer", "qcom,msm-timer";
+			reg = <0xc0100000 0x100>;
+			interrupts = <0 IRQ_TYPE_EDGE_RISING>,
+				     <1 IRQ_TYPE_EDGE_RISING>,
+				     <3 IRQ_TYPE_EDGE_RISING>;
+			clock-frequency = <24576000>;
+			clocks = <&sleep_clk>;
+			clock-names = "sleep";
+		};
+
+		apcs: syscon@c0182000 {
+			compatible = "qcom,msm7630-apcs", "syscon";
+			reg = <0xc0182000 0x1000>;
+		};
+	};
+};

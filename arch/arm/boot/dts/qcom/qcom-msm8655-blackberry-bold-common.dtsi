@@ -1,0 +1,50 @@
+// SPDX-License-Identifier: GPL-2.0-only
+/*
+ * The console UART and the PMIC interrupt GPIO follow the Qualcomm
+ * MSM8x55 SURF and are not verified on this board.
+ */
+
+#include "qcom-msm8655.dtsi"
+#include "pm8058.dtsi"
+
+/ {
+	aliases {
+		serial0 = &uart2;
+	};
+
+	chosen {
+		stdout-path = "serial0:115200n8";
+	};
+
+	/*
+	 * Placeholder: the modem firmware sets the memory layout. These are
+	 * the values of the Qualcomm reference board.
+	 */
+	memory@200000 {
+		device_type = "memory";
+		reg = <0x00200000 0x0>;
+	};
+
+	reserved-memory {
+		#address-cells = <1>;
+		#size-cells = <1>;
+		ranges;
+
+		smem_region: smem@100000 {
+			reg = <0x00100000 0x100000>;
+			no-map;
+		};
+	};
+};
+
+&pm8058 {
+	interrupts-extended = <&tlmm 27 IRQ_TYPE_LEVEL_LOW>;
+};
+
+&pm8058_keypad {
+	status = "disabled";
+};
+
+&uart2 {
+	status = "okay";
+};
