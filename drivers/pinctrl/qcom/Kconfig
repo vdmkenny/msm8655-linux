@@ -1,6 +1,21 @@
 # SPDX-License-Identifier: GPL-2.0-only
 if (ARCH_QCOM || COMPILE_TEST)
 
+config PINCTRL_MSM7X30
+	bool "Qualcomm MSM7x30 / MSM8x55 pin controller driver"
+	depends on GPIOLIB
+	depends on OF
+	depends on QCOM_PROC_COMM || COMPILE_TEST
+	select PINMUX
+	select PINCONF
+	select GENERIC_PINCONF
+	select GPIOLIB_IRQCHIP
+	help
+	  This is the pinctrl, pinmux, pinconf and gpiolib driver for the
+	  GPIO block of the Qualcomm MSM7x30 and MSM8x55. GPIO direction,
+	  level and interrupts use the apps processor's shadow registers.
+	  Pin function, pull and drive strength are set by the modem.
+
 config PINCTRL_MSM
 	tristate "Qualcomm core pin controller driver"
 	depends on GPIOLIB
