@@ -1112,6 +1112,17 @@ config REGULATOR_QCOM_REFGEN
 	  Say M here if you want to include support for this regulator as
 	  a module. The module will be named "qcom-refgen-regulator".
 
+config REGULATOR_QCOM_PROC_COMM
+	tristate "Qualcomm proc_comm regulator driver"
+	depends on QCOM_PROC_COMM
+	help
+	  If you say yes to this option, support will be included for the
+	  PM8058 regulators on Qualcomm MSM7x30 and MSM8x55 devices, which
+	  are switched and set by the modem.
+
+	  Say M here if you want to include this driver as a module. The
+	  module will be named "qcom-proccomm-regulator".
+
 config REGULATOR_QCOM_RPM
 	tristate "Qualcomm RPM regulator driver"
 	depends on MFD_QCOM_RPM
