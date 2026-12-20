@@ -7,6 +7,7 @@ menuconfig ARCH_QCOM
 	select CLKSRC_QCOM
 	select HAVE_ARM_ARCH_TIMER
 	select PINCTRL
+	select QCOM_MSM_VIC
 	select QCOM_SCM if SMP
 	help
 	  Support for Qualcomm's devicetree based systems.
