@@ -235,6 +235,8 @@ patternProperties:
     description: Shenzhen BigTree Tech Co., LTD
   "^bitmain,.*":
     description: Bitmain Technologies
+  "^blackberry,.*":
+    description: BlackBerry Limited
   "^blaize,.*":
     description: Blaize, Inc.
   "^bluegiga,.*":
