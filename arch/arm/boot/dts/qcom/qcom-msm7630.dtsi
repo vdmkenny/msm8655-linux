@@ -539,6 +539,18 @@
 			};
 		};
 
+		mddi: mddi@ad600000 {
+			compatible = "qcom,msm7630-mddi";
+			reg = <0xad600000 0x1000>;
+			interrupts = <44 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&pcom PCOM_PMDH_CLK>,
+				 <&pcom PCOM_PMDH_P_CLK>;
+			clock-names = "core", "iface";
+			assigned-clocks = <&pcom PCOM_PMDH_CLK>;
+			assigned-clock-rates = <49000000>;
+			status = "disabled";
+		};
+
 		ssbi: ssbi@ad900000 {
 			compatible = "qcom,ssbi";
 			reg = <0xad900000 0x1000>;

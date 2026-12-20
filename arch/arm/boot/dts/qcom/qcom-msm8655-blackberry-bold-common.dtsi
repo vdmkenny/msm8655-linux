@@ -39,6 +39,11 @@
 	};
 };
 
+&mddi {
+	qcom,mddi-type = <2>;
+	status = "okay";
+};
+
 &pm8058 {
 	interrupts-extended = <&tlmm 27 IRQ_TYPE_LEVEL_LOW>;
 };

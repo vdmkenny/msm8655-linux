@@ -51,6 +51,10 @@
 	compatible = "qcom,msm8655-vic", "qcom,msm7630-vic";
 };
 
+&mddi {
+	compatible = "qcom,msm8655-mddi", "qcom,msm7630-mddi";
+};
+
 &pcom {
 	compatible = "qcom,msm8655-proc-comm", "qcom,msm7630-proc-comm";
 };
