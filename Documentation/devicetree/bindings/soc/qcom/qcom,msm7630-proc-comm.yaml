@@ -1,0 +1,89 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/soc/qcom/qcom,msm7630-proc-comm.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm proc_comm Modem Command Channel
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description:
+  proc_comm passes two-word commands to the modem through the start of the
+  shared memory region. On MSM7x00, QSD8x50 and MSM7x30 class SoCs the modem
+  owns the regulators, the pin configuration and part of the clock tree,
+  and this is how the apps processor requests them.
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-proc-comm
+      - items:
+          - enum:
+              - qcom,msm7230-proc-comm
+              - qcom,msm8255-proc-comm
+              - qcom,msm8655-proc-comm
+          - const: qcom,msm7630-proc-comm
+
+  memory-region:
+    maxItems: 1
+    description: The shared memory region.
+
+  qcom,ipc:
+    $ref: /schemas/types.yaml#/definitions/phandle-array
+    items:
+      - items:
+          - description: phandle to a syscon node representing the APCS registers
+          - description: offset of the outgoing interrupt register
+          - description: bit number of the modem interrupt
+    description: Outgoing interrupt that tells the modem a command is waiting.
+
+  "#clock-cells":
+    const: 1
+    description: |
+      The modem clock ID.
+
+      See also: include/dt-bindings/clock/qcom,msm7630-proc-comm.h
+
+  "#reset-cells":
+    const: 1
+    description: The modem clock ID of the block to reset.
+
+  regulators:
+    type: object
+    description: PM8058 regulators controlled by the modem.
+
+    patternProperties:
+      "^(s[0-4]|l([02-9]|1[0-9]|2[0-5])|lvs[01]|ncp)$":
+        type: object
+        $ref: /schemas/regulator/regulator.yaml#
+        unevaluatedProperties: false
+
+    additionalProperties: false
+
+required:
+  - compatible
+  - memory-region
+  - qcom,ipc
+  - "#clock-cells"
+  - "#reset-cells"
+
+additionalProperties: false
+
+examples:
+  - |
+    proc-comm {
+        compatible = "qcom,msm8655-proc-comm", "qcom,msm7630-proc-comm";
+        memory-region = <&smem_region>;
+        qcom,ipc = <&apcs 8 6>;
+        #clock-cells = <1>;
+        #reset-cells = <1>;
+
+        regulators {
+            l5 {
+                regulator-min-microvolt = <2850000>;
+                regulator-max-microvolt = <2850000>;
+            };
+        };
+    };
