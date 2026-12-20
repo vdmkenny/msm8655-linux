@@ -1,0 +1,47 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/regulator/qcom,msm7630-saw.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm MSM7x30 SAW regulator
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description:
+  The SPM/AVS wrapper (SAW) of the MSM7x30 and MSM8x55 SoCs sets the voltage
+  of the CPU core supply on the PMIC.
+
+allOf:
+  - $ref: regulator.yaml#
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-saw
+      - items:
+          - enum:
+              - qcom,msm7230-saw
+              - qcom,msm8255-saw
+              - qcom,msm8655-saw
+          - const: qcom,msm7630-saw
+
+  reg:
+    maxItems: 1
+
+required:
+  - compatible
+  - reg
+
+unevaluatedProperties: false
+
+examples:
+  - |
+    regulator@c0102000 {
+        compatible = "qcom,msm8655-saw", "qcom,msm7630-saw";
+        reg = <0xc0102000 0x1000>;
+        regulator-name = "vdd_cpu";
+        regulator-min-microvolt = <750000>;
+        regulator-max-microvolt = <1525000>;
+    };
