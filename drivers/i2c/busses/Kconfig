@@ -1063,6 +1063,17 @@ config I2C_QCOM_GENI
 	  This driver can also be built as a module.  If so, the module
 	  will be called i2c-qcom-geni.
 
+config I2C_MSM
+	tristate "Qualcomm MSM7x30 I2C controller"
+	depends on ARCH_QCOM || COMPILE_TEST
+	help
+	  If you say yes to this option, support will be included for the
+	  I2C controller of the Qualcomm MSM7x30 and MSM8x55 SoCs. This is
+	  the controller that predates the QUP.
+
+	  This driver can also be built as a module.  If so, the module
+	  will be called i2c-msm.
+
 config I2C_QUP
 	tristate "Qualcomm QUP based I2C controller"
 	depends on ARCH_QCOM || COMPILE_TEST
