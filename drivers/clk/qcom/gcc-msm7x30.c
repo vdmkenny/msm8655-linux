@@ -26,7 +26,25 @@
 #define SH2(off)		(0x201000 + (off))
 
 #define GLBL_CLK_STATE		SH2(0x0004)
+#define GRP_2D_NS		SH2(0x0034)
+#define CAM_VFE_MD		SH2(0x0040)
+#define CAM_VFE_NS		SH2(0x0044)
+#define EMDH_NS			SH2(0x0050)
+#define  MDH_NS_RX_DIV		GENMASK(18, 17)
 #define I2C_NS			SH2(0x0068)
+#define MI2S_RX_MD		SH2(0x006c)
+#define MI2S_RX_NS		SH2(0x0070)
+#define  MI2S_NS_S_SRC		BIT(14)
+#define MI2S_TX_MD		SH2(0x0074)
+#define MI2S_TX_NS		SH2(0x0078)
+#define MDC_NS			SH2(0x007c)
+#define  MDC_NS_SRC		GENMASK(1, 0)
+#define GRP_NS			SH2(0x0084)
+#define  GRP_NS_AXI_SYNC	GENMASK(14, 12)
+#define PMDH_NS			SH2(0x008c)
+#define SDAC_MD			SH2(0x0098)
+#define SDAC_NS			SH2(0x009c)
+#define  SDAC_NS_DIV		GENMASK(15, 14)
 #define SDC1_MD			SH2(0x00a0)
 #define SDC1_NS			SH2(0x00a4)
 #define SDC2_MD			SH2(0x00a8)
@@ -35,6 +53,9 @@
 #define SDC3_NS			SH2(0x00b4)
 #define SDC4_MD			SH2(0x00b8)
 #define SDC4_NS			SH2(0x00bc)
+#define TV_MD			SH2(0x00c8)
+#define TV_NS			SH2(0x00cc)
+#define  TV_NS_SRC_DIV		GENMASK(15, 14)
 #define UART1DM_MD		SH2(0x00d0)
 #define UART1DM_NS		SH2(0x00d4)
 #define UART2DM_MD		SH2(0x00d8)
@@ -44,18 +65,47 @@
 #define  UART_NS_SRC_MASK	(GENMASK(26, 25) | GENMASK(2, 0))
 #define CLK_HALT_STATEA		SH2(0x0108)
 #define CLK_HALT_STATEB		SH2(0x010c)
+#define MDP_NS			SH2(0x014c)
+#define MFC_MD			SH2(0x0150)
+#define MFC_NS			SH2(0x0154)
+#define VPE_MD			SH2(0x0158)
+#define VPE_NS			SH2(0x015c)
+#define JPEG_MD			SH2(0x0160)
+#define JPEG_NS			SH2(0x0164)
+#define CSI_MD			SH2(0x0170)
+#define CSI_NS			SH2(0x0174)
 #define PLL_ENA			SH2(0x0264)
 #define USBH_MD			SH2(0x02bc)
 #define USBH_NS			SH2(0x02c0)
 #define  USBH_NS_CORE_FROM_SRC	BIT(15)
 #define CLK_HALT_STATEC		SH2(0x02d4)
 #define I2C_2_NS		SH2(0x02d8)
+#define MI2S_MD			SH2(0x02dc)
+#define MI2S_NS			SH2(0x02e0)
+#define MI2S_DIV		SH2(0x02e4)
+#define  MI2S_DIV_MASK		GENMASK(3, 0)
+#define LPA_NS			SH2(0x02e8)
+#define  LPA_NS_CODEC_SRC	GENMASK(1, 0)
+#define MI2S_CODEC_RX_DIV	SH2(0x02ec)
+#define MI2S_CODEC_TX_DIV	SH2(0x02f0)
+#define CAM_MD			SH2(0x0370)
+#define CAM_NS			SH2(0x0374)
 #define GLBL_CLK_STATE_2	SH2(0x037c)
+#define MDP_LCDC_MD		SH2(0x038c)
+#define MDP_LCDC_NS		SH2(0x0390)
 #define GLBL_CLK_ENA_SC		SH2(0x03bc)
 #define GLBL_CLK_ENA_2_SC	SH2(0x03c0)
 #define  GLBL_CLK_ENA_2_UMDX_P	BIT(2)
+#define MDP_VSYNC		SH2(0x0460)
+#define  MDP_VSYNC_SRC		GENMASK(3, 2)
+#define  MDP_VSYNC_SRC_LPXO	BIT(2)
 #define UART2_NS		SH2(0x0464)
+#define HDMI_NS			SH2(0x0484)
+#define  HDMI_NS_CFG		GENMASK(2, 0)
 #define QUP_I2C_NS		SH2(0x04f0)
+#define LPA_CORE_CLK_MA0	SH2(0x04f4)
+#define LPA_CORE_CLK_MA2	SH2(0x04fc)
+#define  LPA_CORE_CLK_MA_DSP	BIT(0)
 
 #define PLL4_STATUS		0x0254
 #define PLL1_STATUS		0x0334
@@ -69,6 +119,8 @@
 #define PLL_STATUS_ACTIVE	BIT(16)
 
 #define SH2_OWN_GLBL		0x0404
+#define SH2_OWN_APPS1		0x040c
+#define SH2_OWN_APPS2		0x0414
 #define SH2_OWN_ROW1		0x041c
 #define SH2_OWN_ROW2		0x0424
 #define SH2_OWN_APPS3		0x0444
@@ -78,6 +130,7 @@ enum {
 	P_LPXO,
 	P_PLL1,
 	P_PLL3,
+	P_PLL4,
 };
 
 static const struct clk_parent_data gcc_tcxo = {
@@ -1086,6 +1139,1705 @@ static struct clk_branch usb_hs_core_clk = {
 	},
 };
 
+static struct clk_branch axi_li_adsp_a_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 14,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(14),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_li_adsp_a_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_apps_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_li_jpeg_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 19,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(19),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_li_jpeg_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_apps_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_li_vfe_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 23,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(23),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_li_vfe_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_apps_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_mdp_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 29,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(29),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_mdp_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_apps_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_li_vg_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 3,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(3),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_li_vg_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_grp_2d_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 21,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(21),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_grp_2d_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_vg_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_li_grp_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 22,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(22),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_li_grp_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_vg_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_mfc_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 20,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(20),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_mfc_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_vg_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_rotator_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 22,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(22),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_rotator_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_vg_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch axi_vpe_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 21,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(21),
+		.hw.init = &(struct clk_init_data){
+			.name = "axi_vpe_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&axi_li_vg_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch csi0_p_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 30,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(30),
+		.hw.init = &(struct clk_init_data){
+			.name = "csi0_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch emdh_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 3,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(3),
+		.hw.init = &(struct clk_init_data){
+			.name = "emdh_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch grp_2d_p_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 24,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(24),
+		.hw.init = &(struct clk_init_data){
+			.name = "grp_2d_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch grp_3d_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 17,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(17),
+		.hw.init = &(struct clk_init_data){
+			.name = "grp_3d_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch jpeg_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 24,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(24),
+		.hw.init = &(struct clk_init_data){
+			.name = "jpeg_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch lpa_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 7,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(7),
+		.hw.init = &(struct clk_init_data){
+			.name = "lpa_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch mdp_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 6,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(6),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch mfc_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 26,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(26),
+		.hw.init = &(struct clk_init_data){
+			.name = "mfc_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch pmdh_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 4,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(4),
+		.hw.init = &(struct clk_init_data){
+			.name = "pmdh_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch rotator_imem_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 23,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(23),
+		.hw.init = &(struct clk_init_data){
+			.name = "rotator_imem_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch rotator_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 25,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(25),
+		.hw.init = &(struct clk_init_data){
+			.name = "rotator_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch vfe_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 27,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(27),
+		.hw.init = &(struct clk_init_data){
+			.name = "vfe_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static const struct parent_map gcc_pll3_pll1_pll4_map[] = {
+	{ P_PLL3, 3 },
+	{ P_PLL1, 1 },
+	{ P_PLL4, 2 },
+};
+
+static const struct clk_parent_data gcc_pll3_pll1_pll4[] = {
+	{ .hw = &pll3.clkr.hw },
+	{ .hw = &pll1.clkr.hw },
+	{ .hw = &pll4.clkr.hw },
+};
+
+static const struct freq_tbl clk_tbl_mdh[] = {
+	{  49152000, P_PLL3, 15 },
+	{  92160000, P_PLL3, 8 },
+	{ 122880000, P_PLL3, 6 },
+	{ 184320000, P_PLL3, 4 },
+	{ 245760000, P_PLL3, 3 },
+	{ 368640000, P_PLL3, 2 },
+	{ 384000000, P_PLL1, 2 },
+	{ 445500000, P_PLL4, 2 },
+	{ }
+};
+
+static struct clk_rcg emdh_clk = {
+	.ns_reg = EMDH_NS,
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 4,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_pll3_pll1_pll4_map,
+	},
+	.freq_tbl = clk_tbl_mdh,
+	.clkr = {
+		.enable_reg = EMDH_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "emdh_clk",
+			.parent_data = gcc_pll3_pll1_pll4,
+			.num_parents = ARRAY_SIZE(gcc_pll3_pll1_pll4),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_rcg pmdh_clk = {
+	.ns_reg = PMDH_NS,
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 4,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_pll3_pll1_pll4_map,
+	},
+	.freq_tbl = clk_tbl_mdh,
+	.clkr = {
+		.enable_reg = PMDH_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "pmdh_clk",
+			.parent_data = gcc_pll3_pll1_pll4,
+			.num_parents = ARRAY_SIZE(gcc_pll3_pll1_pll4),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static const struct parent_map gcc_lpxo_pll3_pll1_map[] = {
+	{ P_LPXO, 6 },
+	{ P_PLL3, 3 },
+	{ P_PLL1, 1 },
+};
+
+static const struct clk_parent_data gcc_lpxo_pll3_pll1[] = {
+	{ .fw_name = "lpxo" },
+	{ .hw = &pll3.clkr.hw },
+	{ .hw = &pll1.clkr.hw },
+};
+
+static const struct freq_tbl clk_tbl_grp[] = {
+	{  24576000, P_LPXO, 1 },
+	{  46080000, P_PLL3, 16 },
+	{  49152000, P_PLL3, 15 },
+	{  52662857, P_PLL3, 14 },
+	{  56713846, P_PLL3, 13 },
+	{  61440000, P_PLL3, 12 },
+	{  67025454, P_PLL3, 11 },
+	{  73728000, P_PLL3, 10 },
+	{  81920000, P_PLL3, 9 },
+	{  92160000, P_PLL3, 8 },
+	{ 105325714, P_PLL3, 7 },
+	{ 122880000, P_PLL3, 6 },
+	{ 147456000, P_PLL3, 5 },
+	{ 184320000, P_PLL3, 4 },
+	{ 192000000, P_PLL1, 4 },
+	{ 245760000, P_PLL3, 3 },
+	{ }
+};
+
+static struct clk_rcg grp_2d_src = {
+	.ns_reg = GRP_2D_NS,
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 4,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_grp,
+	.clkr = {
+		.enable_reg = GRP_2D_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "grp_2d_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch grp_2d_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 31,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = GRP_2D_NS,
+		.enable_mask = BIT(7),
+		.hw.init = &(struct clk_init_data){
+			.name = "grp_2d_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&grp_2d_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_rcg grp_3d_src = {
+	.ns_reg = GRP_NS,
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 4,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_grp,
+	.clkr = {
+		.enable_reg = GRP_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "grp_3d_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch grp_3d_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 18,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = GRP_NS,
+		.enable_mask = BIT(7),
+		.hw.init = &(struct clk_init_data){
+			.name = "grp_3d_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&grp_3d_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch imem_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 19,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = GRP_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "imem_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&grp_3d_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_mdp[] = {
+	{  24576000, P_LPXO, 1 },
+	{  46080000, P_PLL3, 16 },
+	{  49152000, P_PLL3, 15 },
+	{  52662857, P_PLL3, 14 },
+	{  92160000, P_PLL3, 8 },
+	{ 122880000, P_PLL3, 6 },
+	{ 147456000, P_PLL3, 5 },
+	{ 153600000, P_PLL1, 5 },
+	{ 192000000, P_PLL1, 4 },
+	{ }
+};
+
+static struct clk_rcg mdp_src = {
+	.ns_reg = MDP_NS,
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 4,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_mdp,
+	.clkr = {
+		.enable_reg = MDP_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch mdp_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 16,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MDP_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mdp_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_mdp_lcdc[] = {
+	{ 24576000, P_LPXO, 1, 0, 0 },
+	{ 30720000, P_PLL3, 4, 1, 6 },
+	{ 32768000, P_PLL3, 3, 2, 15 },
+	{ 40960000, P_PLL3, 2, 1, 9 },
+	{ 73728000, P_PLL3, 2, 1, 5 },
+	{ }
+};
+
+static struct clk_rcg mdp_lcdc_pclk_src = {
+	.ns_reg = MDP_LCDC_NS,
+	.md_reg = MDP_LCDC_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_map,
+	},
+	.freq_tbl = clk_tbl_mdp_lcdc,
+	.clkr = {
+		.enable_reg = MDP_LCDC_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_lcdc_pclk_src",
+			.parent_data = gcc_lpxo_pll3,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch mdp_lcdc_pclk_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 28,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MDP_LCDC_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_lcdc_pclk_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mdp_lcdc_pclk_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch mdp_lcdc_pad_pclk_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 29,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MDP_LCDC_NS,
+		.enable_mask = BIT(12),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_lcdc_pad_pclk_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mdp_lcdc_pclk_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch mdp_vsync_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 30,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MDP_VSYNC,
+		.enable_mask = BIT(0),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdp_vsync_clk",
+			.parent_data = &gcc_lpxo,
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch mdc_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 10,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MDC_NS,
+		.enable_mask = BIT(11) | BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mdc_clk",
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static const struct parent_map gcc_pll4_map[] = {
+	{ P_PLL4, 2 },
+};
+
+static const struct clk_parent_data gcc_pll4[] = {
+	{ .hw = &pll4.clkr.hw },
+};
+
+static const struct freq_tbl clk_tbl_tv[] = {
+	{ 27000000, P_PLL4, 2, 2, 33 },
+	{ 74250000, P_PLL4, 2, 1, 6 },
+	{ }
+};
+
+static struct clk_rcg tv_src = {
+	.ns_reg = TV_NS,
+	.md_reg = TV_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 8,
+		.width = 8,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_pll4_map,
+	},
+	.freq_tbl = clk_tbl_tv,
+	.clkr = {
+		.enable_reg = TV_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "tv_src",
+			.parent_data = gcc_pll4,
+			.num_parents = ARRAY_SIZE(gcc_pll4),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch tv_dac_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 27,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = TV_NS,
+		.enable_mask = BIT(12),
+		.hw.init = &(struct clk_init_data){
+			.name = "tv_dac_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&tv_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch tv_enc_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 10,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = TV_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "tv_enc_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&tv_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch hdmi_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 7,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = HDMI_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "hdmi_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&tv_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_vfe_jpeg[] = {
+	{  24576000, P_LPXO, 1, 0, 0 },
+	{  36864000, P_PLL3, 4, 1, 5 },
+	{  46080000, P_PLL3, 4, 1, 4 },
+	{  61440000, P_PLL3, 4, 1, 3 },
+	{  73728000, P_PLL3, 2, 1, 5 },
+	{  81920000, P_PLL3, 3, 1, 3 },
+	{  92160000, P_PLL3, 4, 1, 2 },
+	{  98304000, P_PLL3, 3, 2, 5 },
+	{ 105325714, P_PLL3, 2, 2, 7 },
+	{ 122880000, P_PLL3, 2, 1, 3 },
+	{ 147456000, P_PLL3, 2, 2, 5 },
+	{ 153600000, P_PLL1, 2, 2, 5 },
+	{ 192000000, P_PLL1, 4, 0, 0 },
+	{ }
+};
+
+static struct clk_rcg jpeg_src = {
+	.ns_reg = JPEG_NS,
+	.md_reg = JPEG_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_vfe_jpeg,
+	.clkr = {
+		.enable_reg = JPEG_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "jpeg_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch jpeg_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 1,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = JPEG_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "jpeg_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&jpeg_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_rcg vfe_src = {
+	.ns_reg = CAM_VFE_NS,
+	.md_reg = CAM_VFE_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_vfe_jpeg,
+	.clkr = {
+		.enable_reg = CAM_VFE_NS,
+		.enable_mask = BIT(13),
+		.hw.init = &(struct clk_init_data){
+			.name = "vfe_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch vfe_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 0,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = CAM_VFE_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "vfe_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&vfe_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch vfe_mdc_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 9,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = CAM_VFE_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "vfe_mdc_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&vfe_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch vfe_camif_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 13,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = CAM_VFE_NS,
+		.enable_mask = BIT(15),
+		.hw.init = &(struct clk_init_data){
+			.name = "vfe_camif_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&vfe_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_cam[] = {
+	{  6000000, P_PLL1, 4, 1, 32 },
+	{  8000000, P_PLL1, 4, 1, 24 },
+	{ 12000000, P_PLL1, 4, 1, 16 },
+	{ 16000000, P_PLL1, 4, 1, 12 },
+	{ 19200000, P_PLL1, 4, 1, 10 },
+	{ 24000000, P_PLL1, 4, 1, 8 },
+	{ 32000000, P_PLL1, 4, 1, 6 },
+	{ 48000000, P_PLL1, 4, 1, 4 },
+	{ 64000000, P_PLL1, 4, 1, 3 },
+	{ }
+};
+
+static struct clk_rcg cam_m_clk = {
+	.ns_reg = CAM_NS,
+	.md_reg = CAM_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_pll1_map,
+	},
+	.freq_tbl = clk_tbl_cam,
+	.clkr = {
+		.enable_reg = CAM_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "cam_m_clk",
+			.parent_data = gcc_pll1,
+			.num_parents = ARRAY_SIZE(gcc_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_csi[] = {
+	{ 153600000, P_PLL1, 2, 2, 5 },
+	{ 192000000, P_PLL1, 4, 0, 0 },
+	{ 384000000, P_PLL1, 2, 0, 0 },
+	{ }
+};
+
+static struct clk_rcg csi0_src = {
+	.ns_reg = CSI_NS,
+	.md_reg = CSI_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 17,
+		.m_val_shift = 8,
+		.width = 8,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_pll1_map,
+	},
+	.freq_tbl = clk_tbl_csi,
+	.clkr = {
+		.enable_reg = CSI_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "csi0_src",
+			.parent_data = gcc_pll1,
+			.num_parents = ARRAY_SIZE(gcc_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch csi0_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 17,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = CSI_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "csi0_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&csi0_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch csi0_vfe_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 16,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = CSI_NS,
+		.enable_mask = BIT(15),
+		.hw.init = &(struct clk_init_data){
+			.name = "csi0_vfe_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&vfe_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_vpe[] = {
+	{  24576000, P_LPXO, 1, 0, 0 },
+	{  30720000, P_PLL3, 4, 1, 6 },
+	{  61440000, P_PLL3, 4, 1, 3 },
+	{  81920000, P_PLL3, 3, 1, 3 },
+	{ 122880000, P_PLL3, 3, 1, 2 },
+	{ 147456000, P_PLL3, 1, 1, 5 },
+	{ 153600000, P_PLL1, 1, 1, 5 },
+	{ }
+};
+
+static struct clk_rcg vpe_src = {
+	.ns_reg = VPE_NS,
+	.md_reg = VPE_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 15,
+		.m_val_shift = 8,
+		.width = 8,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_vpe,
+	.clkr = {
+		.enable_reg = VPE_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "vpe_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch vpe_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 10,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = VPE_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "vpe_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&vpe_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_mfc[] = {
+	{  24576000, P_LPXO, 1, 0, 0 },
+	{  30720000, P_PLL3, 4, 1, 6 },
+	{  61440000, P_PLL3, 4, 1, 3 },
+	{  81920000, P_PLL3, 3, 1, 3 },
+	{ 122880000, P_PLL3, 3, 1, 2 },
+	{ 147456000, P_PLL3, 1, 1, 5 },
+	{ 153600000, P_PLL1, 1, 1, 5 },
+	{ 170666667, P_PLL1, 1, 2, 9 },
+	{ }
+};
+
+static struct clk_rcg mfc_src = {
+	.ns_reg = MFC_NS,
+	.md_reg = MFC_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 17,
+		.m_val_shift = 8,
+		.width = 8,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_pll1_map,
+	},
+	.freq_tbl = clk_tbl_mfc,
+	.clkr = {
+		.enable_reg = MFC_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "mfc_src",
+			.parent_data = gcc_lpxo_pll3_pll1,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3_pll1),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch mfc_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 12,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MFC_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mfc_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mfc_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_fixed_factor mfc_div2 = {
+	.mult = 1,
+	.div = 2,
+	.hw.init = &(struct clk_init_data){
+		.name = "mfc_div2",
+		.parent_hws = (const struct clk_hw*[]){
+			&mfc_src.clkr.hw
+		},
+		.num_parents = 1,
+		.ops = &clk_fixed_factor_ops,
+		.flags = CLK_SET_RATE_PARENT,
+	},
+};
+
+static struct clk_branch mfc_div2_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 11,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MFC_NS,
+		.enable_mask = BIT(15),
+		.hw.init = &(struct clk_init_data){
+			.name = "mfc_div2_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mfc_div2.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct parent_map gcc_lpxo_mux_map[] = {
+	{ P_LPXO, 6 },
+};
+
+static const struct clk_parent_data gcc_lpxo_mux[] = {
+	{ .fw_name = "lpxo" },
+};
+
+static const struct freq_tbl clk_tbl_mi2s_codec[] = {
+	{  2048000, P_LPXO, 4, 1, 3 },
+	{ 12288000, P_LPXO, 2, 0, 0 },
+	{ }
+};
+
+static struct clk_rcg mi2s_codec_rx_src = {
+	.ns_reg = MI2S_RX_NS,
+	.md_reg = MI2S_RX_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_mux_map,
+	},
+	.freq_tbl = clk_tbl_mi2s_codec,
+	.clkr = {
+		.enable_reg = MI2S_RX_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_codec_rx_src",
+			.parent_data = gcc_lpxo_mux,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_mux),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch mi2s_codec_rx_m_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 12,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MI2S_RX_NS,
+		.enable_mask = BIT(12),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_codec_rx_m_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_codec_rx_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_fixed_factor mi2s_codec_rx_div8 = {
+	.mult = 1,
+	.div = 8,
+	.hw.init = &(struct clk_init_data){
+		.name = "mi2s_codec_rx_div8",
+		.parent_hws = (const struct clk_hw*[]){
+			&mi2s_codec_rx_m_clk.clkr.hw
+		},
+		.num_parents = 1,
+		.ops = &clk_fixed_factor_ops,
+		.flags = CLK_SET_RATE_PARENT,
+	},
+};
+
+static struct clk_branch mi2s_codec_rx_s_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 13,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MI2S_RX_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_codec_rx_s_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_codec_rx_div8.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_rcg mi2s_codec_tx_src = {
+	.ns_reg = MI2S_TX_NS,
+	.md_reg = MI2S_TX_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_mux_map,
+	},
+	.freq_tbl = clk_tbl_mi2s_codec,
+	.clkr = {
+		.enable_reg = MI2S_TX_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_codec_tx_src",
+			.parent_data = gcc_lpxo_mux,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_mux),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch mi2s_codec_tx_m_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 8,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MI2S_TX_NS,
+		.enable_mask = BIT(12),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_codec_tx_m_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_codec_tx_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_fixed_factor mi2s_codec_tx_div8 = {
+	.mult = 1,
+	.div = 8,
+	.hw.init = &(struct clk_init_data){
+		.name = "mi2s_codec_tx_div8",
+		.parent_hws = (const struct clk_hw*[]){
+			&mi2s_codec_tx_m_clk.clkr.hw
+		},
+		.num_parents = 1,
+		.ops = &clk_fixed_factor_ops,
+		.flags = CLK_SET_RATE_PARENT,
+	},
+};
+
+static struct clk_branch mi2s_codec_tx_s_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 11,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MI2S_TX_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_codec_tx_s_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_codec_tx_div8.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_mi2s[] = {
+	{ 12288000, P_LPXO, 2, 0, 0 },
+	{ }
+};
+
+static struct clk_rcg mi2s_src = {
+	.ns_reg = MI2S_NS,
+	.md_reg = MI2S_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_mux_map,
+	},
+	.freq_tbl = clk_tbl_mi2s,
+	.clkr = {
+		.enable_reg = MI2S_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_src",
+			.parent_data = gcc_lpxo_mux,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_mux),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch mi2s_m_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 4,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MI2S_NS,
+		.enable_mask = BIT(12),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_m_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_fixed_factor mi2s_div8 = {
+	.mult = 1,
+	.div = 8,
+	.hw.init = &(struct clk_init_data){
+		.name = "mi2s_div8",
+		.parent_hws = (const struct clk_hw*[]){
+			&mi2s_m_clk.clkr.hw
+		},
+		.num_parents = 1,
+		.ops = &clk_fixed_factor_ops,
+		.flags = CLK_SET_RATE_PARENT,
+	},
+};
+
+static struct clk_branch mi2s_s_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 3,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = MI2S_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "mi2s_s_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_div8.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct parent_map gcc_sdac_lpxo_map[] = {
+	{ P_LPXO, 5 },
+};
+
+static const struct clk_parent_data gcc_sdac_lpxo[] = {
+	{ .fw_name = "lpxo" },
+};
+
+static const struct freq_tbl clk_tbl_sdac[] = {
+	{  256000, P_LPXO, 4, 1, 24 },
+	{  352800, P_LPXO, 1, 147, 10240 },
+	{  384000, P_LPXO, 4, 1, 16 },
+	{  512000, P_LPXO, 4, 1, 12 },
+	{  705600, P_LPXO, 1, 147, 5120 },
+	{  768000, P_LPXO, 4, 1, 8 },
+	{ 1024000, P_LPXO, 4, 1, 6 },
+	{ 1411200, P_LPXO, 1, 147, 2560 },
+	{ 1536000, P_LPXO, 4, 1, 4 },
+	{ }
+};
+
+static struct clk_rcg sdac_src = {
+	.ns_reg = SDAC_NS,
+	.md_reg = SDAC_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 16,
+		.m_val_shift = 16,
+		.width = 16,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_sdac_lpxo_map,
+	},
+	.freq_tbl = clk_tbl_sdac,
+	.clkr = {
+		.enable_reg = SDAC_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "sdac_src",
+			.parent_data = gcc_sdac_lpxo,
+			.num_parents = ARRAY_SIZE(gcc_sdac_lpxo),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch sdac_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 2,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = SDAC_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "sdac_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&sdac_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch sdac_m_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 17,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = SDAC_NS,
+		.enable_mask = BIT(12),
+		.hw.init = &(struct clk_init_data){
+			.name = "sdac_m_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&sdac_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch lpa_codec_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 6,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = LPA_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "lpa_codec_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&mi2s_codec_rx_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch lpa_core_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 5,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = LPA_NS,
+		.enable_mask = BIT(5),
+		.hw.init = &(struct clk_init_data){
+			.name = "lpa_core_clk",
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
 static struct clk_regmap *gcc_msm7x30_clks[] = {
 	[PLL1] = &pll1.clkr,
 	[PLL2] = &pll2.clkr,
@@ -1128,6 +2880,75 @@ static struct clk_regmap *gcc_msm7x30_clks[] = {
 	[USB_HS_SRC] = &usb_hs_src.clkr,
 	[USB_HS_CLK] = &usb_hs_clk.clkr,
 	[USB_HS_CORE_CLK] = &usb_hs_core_clk.clkr,
+	[AXI_LI_ADSP_A_CLK] = &axi_li_adsp_a_clk.clkr,
+	[AXI_LI_JPEG_CLK] = &axi_li_jpeg_clk.clkr,
+	[AXI_LI_VFE_CLK] = &axi_li_vfe_clk.clkr,
+	[AXI_MDP_CLK] = &axi_mdp_clk.clkr,
+	[AXI_LI_VG_CLK] = &axi_li_vg_clk.clkr,
+	[AXI_GRP_2D_CLK] = &axi_grp_2d_clk.clkr,
+	[AXI_LI_GRP_CLK] = &axi_li_grp_clk.clkr,
+	[AXI_MFC_CLK] = &axi_mfc_clk.clkr,
+	[AXI_ROTATOR_CLK] = &axi_rotator_clk.clkr,
+	[AXI_VPE_CLK] = &axi_vpe_clk.clkr,
+	[CSI0_P_CLK] = &csi0_p_clk.clkr,
+	[EMDH_P_CLK] = &emdh_p_clk.clkr,
+	[GRP_2D_P_CLK] = &grp_2d_p_clk.clkr,
+	[GRP_3D_P_CLK] = &grp_3d_p_clk.clkr,
+	[JPEG_P_CLK] = &jpeg_p_clk.clkr,
+	[LPA_P_CLK] = &lpa_p_clk.clkr,
+	[MDP_P_CLK] = &mdp_p_clk.clkr,
+	[MFC_P_CLK] = &mfc_p_clk.clkr,
+	[PMDH_P_CLK] = &pmdh_p_clk.clkr,
+	[ROTATOR_IMEM_CLK] = &rotator_imem_clk.clkr,
+	[ROTATOR_P_CLK] = &rotator_p_clk.clkr,
+	[VFE_P_CLK] = &vfe_p_clk.clkr,
+	[EMDH_CLK] = &emdh_clk.clkr,
+	[PMDH_CLK] = &pmdh_clk.clkr,
+	[GRP_2D_SRC] = &grp_2d_src.clkr,
+	[GRP_2D_CLK] = &grp_2d_clk.clkr,
+	[GRP_3D_SRC] = &grp_3d_src.clkr,
+	[GRP_3D_CLK] = &grp_3d_clk.clkr,
+	[IMEM_CLK] = &imem_clk.clkr,
+	[MDP_SRC] = &mdp_src.clkr,
+	[MDP_CLK] = &mdp_clk.clkr,
+	[MDP_LCDC_PCLK_SRC] = &mdp_lcdc_pclk_src.clkr,
+	[MDP_LCDC_PCLK_CLK] = &mdp_lcdc_pclk_clk.clkr,
+	[MDP_LCDC_PAD_PCLK_CLK] = &mdp_lcdc_pad_pclk_clk.clkr,
+	[MDP_VSYNC_CLK] = &mdp_vsync_clk.clkr,
+	[MDC_CLK] = &mdc_clk.clkr,
+	[TV_SRC] = &tv_src.clkr,
+	[TV_DAC_CLK] = &tv_dac_clk.clkr,
+	[TV_ENC_CLK] = &tv_enc_clk.clkr,
+	[HDMI_CLK] = &hdmi_clk.clkr,
+	[JPEG_SRC] = &jpeg_src.clkr,
+	[JPEG_CLK] = &jpeg_clk.clkr,
+	[VFE_SRC] = &vfe_src.clkr,
+	[VFE_CLK] = &vfe_clk.clkr,
+	[VFE_MDC_CLK] = &vfe_mdc_clk.clkr,
+	[VFE_CAMIF_CLK] = &vfe_camif_clk.clkr,
+	[CAM_M_CLK] = &cam_m_clk.clkr,
+	[CSI0_SRC] = &csi0_src.clkr,
+	[CSI0_CLK] = &csi0_clk.clkr,
+	[CSI0_VFE_CLK] = &csi0_vfe_clk.clkr,
+	[VPE_SRC] = &vpe_src.clkr,
+	[VPE_CLK] = &vpe_clk.clkr,
+	[MFC_SRC] = &mfc_src.clkr,
+	[MFC_CLK] = &mfc_clk.clkr,
+	[MFC_DIV2_CLK] = &mfc_div2_clk.clkr,
+	[MI2S_CODEC_RX_SRC] = &mi2s_codec_rx_src.clkr,
+	[MI2S_CODEC_RX_M_CLK] = &mi2s_codec_rx_m_clk.clkr,
+	[MI2S_CODEC_RX_S_CLK] = &mi2s_codec_rx_s_clk.clkr,
+	[MI2S_CODEC_TX_SRC] = &mi2s_codec_tx_src.clkr,
+	[MI2S_CODEC_TX_M_CLK] = &mi2s_codec_tx_m_clk.clkr,
+	[MI2S_CODEC_TX_S_CLK] = &mi2s_codec_tx_s_clk.clkr,
+	[MI2S_SRC] = &mi2s_src.clkr,
+	[MI2S_M_CLK] = &mi2s_m_clk.clkr,
+	[MI2S_S_CLK] = &mi2s_s_clk.clkr,
+	[SDAC_SRC] = &sdac_src.clkr,
+	[SDAC_CLK] = &sdac_clk.clkr,
+	[SDAC_M_CLK] = &sdac_m_clk.clkr,
+	[LPA_CODEC_CLK] = &lpa_codec_clk.clkr,
+	[LPA_CORE_CLK] = &lpa_core_clk.clkr,
 };
 
 /* Set bits in SH2_OWN mark clocks the modem handed to the apps processor. */
@@ -1171,6 +2992,105 @@ static const struct {
 	{ USB_HS_CLK, SH2_OWN_ROW2, 11 },
 	{ USB_HS_CORE_CLK, SH2_OWN_ROW2, 11 },
 	{ USB_HS_P_CLK, SH2_OWN_ROW2, 11 },
+	{ AXI_ROTATOR_CLK, SH2_OWN_GLBL, 13 },
+	{ CSI0_P_CLK, SH2_OWN_APPS3, 11 },
+	{ EMDH_P_CLK, SH2_OWN_ROW1, 7 },
+	{ GRP_2D_P_CLK, SH2_OWN_APPS1, 6 },
+	{ GRP_3D_P_CLK, SH2_OWN_APPS2, 0 },
+	{ JPEG_P_CLK, SH2_OWN_APPS1, 0 },
+	{ LPA_P_CLK, SH2_OWN_APPS1, 23 },
+	{ MDP_P_CLK, SH2_OWN_APPS2, 4 },
+	{ MFC_P_CLK, SH2_OWN_APPS3, 2 },
+	{ PMDH_P_CLK, SH2_OWN_ROW1, 19 },
+	{ ROTATOR_IMEM_CLK, SH2_OWN_GLBL, 13 },
+	{ ROTATOR_P_CLK, SH2_OWN_GLBL, 13 },
+	{ VFE_P_CLK, SH2_OWN_APPS1, 8 },
+	{ EMDH_CLK, SH2_OWN_ROW1, 7 },
+	{ PMDH_CLK, SH2_OWN_ROW1, 19 },
+	{ GRP_2D_SRC, SH2_OWN_APPS1, 6 },
+	{ GRP_2D_CLK, SH2_OWN_APPS1, 6 },
+	{ GRP_3D_SRC, SH2_OWN_APPS2, 0 },
+	{ GRP_3D_CLK, SH2_OWN_APPS2, 0 },
+	{ IMEM_CLK, SH2_OWN_APPS2, 0 },
+	{ MDP_SRC, SH2_OWN_APPS3, 0 },
+	{ MDP_CLK, SH2_OWN_APPS3, 0 },
+	{ MDP_LCDC_PCLK_SRC, SH2_OWN_APPS2, 4 },
+	{ MDP_LCDC_PCLK_CLK, SH2_OWN_APPS2, 4 },
+	{ MDP_LCDC_PAD_PCLK_CLK, SH2_OWN_APPS2, 4 },
+	{ MDP_VSYNC_CLK, SH2_OWN_APPS2, 28 },
+	{ MDC_CLK, SH2_OWN_ROW1, 17 },
+	{ TV_SRC, SH2_OWN_APPS2, 2 },
+	{ TV_DAC_CLK, SH2_OWN_APPS2, 2 },
+	{ TV_ENC_CLK, SH2_OWN_APPS2, 2 },
+	{ HDMI_CLK, SH2_OWN_APPS1, 31 },
+	{ JPEG_SRC, SH2_OWN_APPS1, 0 },
+	{ JPEG_CLK, SH2_OWN_APPS1, 0 },
+	{ VFE_SRC, SH2_OWN_APPS1, 8 },
+	{ VFE_CLK, SH2_OWN_APPS1, 8 },
+	{ VFE_MDC_CLK, SH2_OWN_APPS1, 8 },
+	{ VFE_CAMIF_CLK, SH2_OWN_APPS1, 8 },
+	{ CAM_M_CLK, SH2_OWN_APPS3, 6 },
+	{ CSI0_SRC, SH2_OWN_APPS3, 11 },
+	{ CSI0_CLK, SH2_OWN_APPS3, 11 },
+	{ CSI0_VFE_CLK, SH2_OWN_APPS3, 11 },
+	{ VPE_SRC, SH2_OWN_APPS3, 4 },
+	{ VPE_CLK, SH2_OWN_APPS3, 4 },
+	{ MFC_SRC, SH2_OWN_APPS3, 2 },
+	{ MFC_CLK, SH2_OWN_APPS3, 2 },
+	{ MFC_DIV2_CLK, SH2_OWN_APPS3, 2 },
+	{ MI2S_CODEC_RX_SRC, SH2_OWN_APPS1, 12 },
+	{ MI2S_CODEC_RX_M_CLK, SH2_OWN_APPS1, 12 },
+	{ MI2S_CODEC_RX_S_CLK, SH2_OWN_APPS1, 12 },
+	{ MI2S_CODEC_TX_SRC, SH2_OWN_APPS1, 14 },
+	{ MI2S_CODEC_TX_M_CLK, SH2_OWN_APPS1, 14 },
+	{ MI2S_CODEC_TX_S_CLK, SH2_OWN_APPS1, 14 },
+	{ MI2S_SRC, SH2_OWN_APPS1, 28 },
+	{ MI2S_M_CLK, SH2_OWN_APPS1, 28 },
+	{ MI2S_S_CLK, SH2_OWN_APPS1, 28 },
+	{ SDAC_SRC, SH2_OWN_APPS1, 26 },
+	{ SDAC_CLK, SH2_OWN_APPS1, 26 },
+	{ SDAC_M_CLK, SH2_OWN_APPS1, 26 },
+	{ LPA_CODEC_CLK, SH2_OWN_APPS1, 23 },
+	{ LPA_CORE_CLK, SH2_OWN_APPS1, 23 },
+};
+
+static struct clk_hw *gcc_msm7x30_hws[] = {
+	&mfc_div2.hw,
+	&mi2s_codec_rx_div8.hw,
+	&mi2s_codec_tx_div8.hw,
+	&mi2s_div8.hw,
+};
+
+/* Fixed register fields the clock tree above relies on. */
+static const struct {
+	u8 clk;
+	u32 reg;
+	u32 mask;
+	u32 val;
+} gcc_msm7x30_reg_init[] = {
+	{ UART1_SRC, UART_NS, UART_NS_SRC_MASK, 0 },
+	{ USB_HS_CORE_CLK, USBH_NS, USBH_NS_CORE_FROM_SRC,
+	  USBH_NS_CORE_FROM_SRC },
+	{ EMDH_CLK, EMDH_NS, MDH_NS_RX_DIV, MDH_NS_RX_DIV },
+	{ PMDH_CLK, PMDH_NS, MDH_NS_RX_DIV, MDH_NS_RX_DIV },
+	{ GRP_2D_SRC, GRP_2D_NS, GRP_NS_AXI_SYNC, 0 },
+	{ GRP_3D_SRC, GRP_NS, GRP_NS_AXI_SYNC, 0 },
+	{ MDP_VSYNC_CLK, MDP_VSYNC, MDP_VSYNC_SRC, MDP_VSYNC_SRC_LPXO },
+	{ MDC_CLK, MDC_NS, MDC_NS_SRC, MDC_NS_SRC },
+	{ TV_SRC, TV_NS, TV_NS_SRC_DIV, 0 },
+	{ HDMI_CLK, HDMI_NS, HDMI_NS_CFG, 0 },
+	{ MI2S_CODEC_RX_S_CLK, MI2S_RX_NS, MI2S_NS_S_SRC, 0 },
+	{ MI2S_CODEC_RX_S_CLK, MI2S_CODEC_RX_DIV, MI2S_DIV_MASK, 0xd },
+	{ MI2S_CODEC_TX_S_CLK, MI2S_TX_NS, MI2S_NS_S_SRC, 0 },
+	{ MI2S_CODEC_TX_S_CLK, MI2S_CODEC_TX_DIV, MI2S_DIV_MASK, 0xd },
+	{ MI2S_S_CLK, MI2S_NS, MI2S_NS_S_SRC, 0 },
+	{ MI2S_S_CLK, MI2S_DIV, MI2S_DIV_MASK, 0x7 },
+	{ SDAC_SRC, SDAC_NS, SDAC_NS_DIV, 0 },
+	{ LPA_CODEC_CLK, LPA_NS, LPA_NS_CODEC_SRC, 0 },
+	{ LPA_CORE_CLK, LPA_CORE_CLK_MA0, LPA_CORE_CLK_MA_DSP,
+	  LPA_CORE_CLK_MA_DSP },
+	{ LPA_CORE_CLK, LPA_CORE_CLK_MA2, LPA_CORE_CLK_MA_DSP,
+	  LPA_CORE_CLK_MA_DSP },
 };
 
 static const struct regmap_config gcc_msm7x30_regmap_config = {
@@ -1185,6 +3105,8 @@ static const struct qcom_cc_desc gcc_msm7x30_desc = {
 	.config = &gcc_msm7x30_regmap_config,
 	.clks = gcc_msm7x30_clks,
 	.num_clks = ARRAY_SIZE(gcc_msm7x30_clks),
+	.clk_hws = gcc_msm7x30_hws,
+	.num_clk_hws = ARRAY_SIZE(gcc_msm7x30_hws),
 };
 
 struct gcc_msm7x30_remote {
@@ -1248,6 +3170,7 @@ MODULE_DEVICE_TABLE(of, gcc_msm7x30_match_table);
 static int gcc_msm7x30_probe(struct platform_device *pdev)
 {
 	struct regmap *regmap;
+	unsigned int i;
 
 	regmap = qcom_cc_map(pdev, &gcc_msm7x30_desc);
 	if (IS_ERR(regmap))
@@ -1258,11 +3181,14 @@ static int gcc_msm7x30_probe(struct platform_device *pdev)
 
 	gcc_msm7x30_drop_remote_clocks(&pdev->dev, regmap);
 
-	if (gcc_msm7x30_clks[UART1_SRC])
-		regmap_update_bits(regmap, UART_NS, UART_NS_SRC_MASK, 0);
-	if (gcc_msm7x30_clks[USB_HS_CORE_CLK])
-		regmap_update_bits(regmap, USBH_NS, USBH_NS_CORE_FROM_SRC,
-				   USBH_NS_CORE_FROM_SRC);
+	for (i = 0; i < ARRAY_SIZE(gcc_msm7x30_reg_init); i++) {
+		if (!gcc_msm7x30_clks[gcc_msm7x30_reg_init[i].clk])
+			continue;
+
+		regmap_update_bits(regmap, gcc_msm7x30_reg_init[i].reg,
+				   gcc_msm7x30_reg_init[i].mask,
+				   gcc_msm7x30_reg_init[i].val);
+	}
 
 	return qcom_cc_really_probe(&pdev->dev, &gcc_msm7x30_desc, regmap);
 }
