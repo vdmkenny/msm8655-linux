@@ -42,6 +42,47 @@
 &mddi {
 	qcom,mddi-type = <2>;
 	status = "okay";
+
+	/*
+	 * Placeholder panel. Resolution, size and colour depth are the
+	 * published ones of the handset; the timing is the VESA 640x480 mode
+	 * and only sets the nominal refresh rate.
+	 */
+	panel {
+		compatible = "blackberry,bold-9900-panel", "panel-mddi";
+		width-mm = <57>;
+		height-mm = <43>;
+		bits-per-pixel = <24>;
+
+		panel-timing {
+			clock-frequency = <25175000>;
+			hactive = <640>;
+			vactive = <480>;
+			hfront-porch = <16>;
+			hback-porch = <48>;
+			hsync-len = <96>;
+			vfront-porch = <10>;
+			vback-porch = <33>;
+			vsync-len = <2>;
+		};
+
+		port {
+			panel_in: endpoint {
+				remote-endpoint = <&mdp_out>;
+			};
+		};
+	};
+};
+
+&mdp {
+	/* Placeholder: the reference board runs the core clock at this rate. */
+	assigned-clocks = <&pcom PCOM_MDP_CLK>;
+	assigned-clock-rates = <122880000>;
+	status = "okay";
+};
+
+&mdp_out {
+	remote-endpoint = <&panel_in>;
 };
 
 &pm8058 {

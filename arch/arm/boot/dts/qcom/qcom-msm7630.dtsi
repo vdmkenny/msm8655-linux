@@ -316,6 +316,21 @@
 			};
 		};
 
+		mdp: display-controller@a3f00000 {
+			compatible = "qcom,msm7630-mdp";
+			reg = <0xa3f00000 0xf0000>;
+			interrupts = <80 IRQ_TYPE_LEVEL_HIGH>;
+			clocks = <&pcom PCOM_MDP_CLK>,
+				 <&pcom PCOM_MDP_P_CLK>;
+			clock-names = "core", "iface";
+			status = "disabled";
+
+			port {
+				mdp_out: endpoint {
+				};
+			};
+		};
+
 		gcc: clock-controller@ab800000 {
 			compatible = "qcom,msm7630-gcc";
 			reg = <0xab800000 0x202000>;
