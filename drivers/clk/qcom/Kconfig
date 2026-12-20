@@ -333,6 +333,15 @@ config IPQ_NSSCC_QCA8K
 	  Say Y or M if you want to use network features of switch or
 	  PHY device. Select this for the root clock of qca8k.
 
+config MSM_GCC_7X30
+	tristate "MSM7x30 / MSM8x55 Global Clock Controller"
+	depends on ARM || COMPILE_TEST
+	help
+	  Support for the global clock controller on msm7x30 and msm8x55
+	  devices. Say Y if you want to use peripheral devices such as
+	  UART, I2C, USB and SD/eMMC. The modem decides at boot which of
+	  these clocks the apps processor may drive.
+
 config MSM_GCC_8660
 	tristate "MSM8660 Global Clock Controller"
 	depends on ARM || COMPILE_TEST
