@@ -103,6 +103,10 @@ select:
           - nuvoton,wpcm450-shm
           - qcom,apq8064-mmss-sfpb
           - qcom,apq8064-sps-sic
+          - qcom,msm7230-apcs
+          - qcom,msm7630-apcs
+          - qcom,msm8255-apcs
+          - qcom,msm8655-apcs
           - rockchip,px30-qos
           - rockchip,rk3036-qos
           - rockchip,rk3066-qos
@@ -212,6 +216,10 @@ properties:
           - nuvoton,wpcm450-shm
           - qcom,apq8064-mmss-sfpb
           - qcom,apq8064-sps-sic
+          - qcom,msm7230-apcs
+          - qcom,msm7630-apcs
+          - qcom,msm8255-apcs
+          - qcom,msm8655-apcs
           - rockchip,px30-qos
           - rockchip,rk3036-qos
           - rockchip,rk3066-qos
