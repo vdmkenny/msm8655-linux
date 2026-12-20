@@ -209,6 +209,18 @@ config QCOM_SMP2P
 	  Say yes here to support the Qualcomm Shared Memory Point to Point
 	  protocol.
 
+config QCOM_PROC_COMM
+	bool "Qualcomm proc_comm modem command transport"
+	depends on ARCH_QCOM || COMPILE_TEST
+	depends on HAS_IOMEM
+	select MFD_SYSCON
+	help
+	  Say yes here to support proc_comm, the command channel to the
+	  modem on MSM7x00, QSD8x50 and MSM7x30 class SoCs. On those SoCs
+	  the modem owns the regulators, the pin configuration and part of
+	  the clock tree, and this is how the apps processor asks for them.
+	  Also provides restart and power-off through the modem.
+
 config QCOM_SMSM
 	tristate "Qualcomm Shared Memory State Machine"
 	depends on MAILBOX
