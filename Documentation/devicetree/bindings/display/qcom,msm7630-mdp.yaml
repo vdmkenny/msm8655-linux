@@ -1,0 +1,78 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/display/qcom,msm7630-mdp.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm MSM7x30 Mobile Display Processor
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description:
+  MDP4 display controller of the MSM7x30 and MSM8x55 SoCs. It composes the
+  frame and hands it to the MDDI host, which serialises it to the panel.
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-mdp
+      - items:
+          - enum:
+              - qcom,msm7230-mdp
+              - qcom,msm8255-mdp
+              - qcom,msm8655-mdp
+          - const: qcom,msm7630-mdp
+
+  reg:
+    maxItems: 1
+
+  interrupts:
+    maxItems: 1
+
+  clocks:
+    minItems: 2
+    items:
+      - description: Core clock
+      - description: Register interface clock
+      - description: Bus clock the core clock depends on
+
+  clock-names:
+    minItems: 2
+    items:
+      - const: core
+      - const: iface
+      - const: bus
+
+  port:
+    $ref: /schemas/graph.yaml#/properties/port
+    description: Output to the panel on the MDDI link.
+
+required:
+  - compatible
+  - reg
+  - interrupts
+  - clocks
+  - clock-names
+  - port
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qcom,msm7630-proc-comm.h>
+    #include <dt-bindings/interrupt-controller/irq.h>
+
+    display-controller@a3f00000 {
+        compatible = "qcom,msm8655-mdp", "qcom,msm7630-mdp";
+        reg = <0xa3f00000 0xf0000>;
+        interrupts = <80 IRQ_TYPE_LEVEL_HIGH>;
+        clocks = <&pcom PCOM_MDP_CLK>, <&pcom PCOM_MDP_P_CLK>;
+        clock-names = "core", "iface";
+
+        port {
+            endpoint {
+                remote-endpoint = <&panel_in>;
+            };
+        };
+    };
