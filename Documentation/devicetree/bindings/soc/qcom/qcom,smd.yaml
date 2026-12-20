@@ -23,7 +23,18 @@ deprecated: true
 
 properties:
   compatible:
-    const: qcom,smd
+    oneOf:
+      - const: qcom,smd
+      - items:
+          - const: qcom,msm7630-smd
+          - const: qcom,smd
+      - items:
+          - enum:
+              - qcom,msm7230-smd
+              - qcom,msm8255-smd
+              - qcom,msm8655-smd
+          - const: qcom,msm7630-smd
+          - const: qcom,smd
 
 patternProperties:
   "^smd-edge|rpm$":
