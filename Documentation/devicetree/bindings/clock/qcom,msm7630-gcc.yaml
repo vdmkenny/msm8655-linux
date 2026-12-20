@@ -1,0 +1,70 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/clock/qcom,msm7630-gcc.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm Global Clock Controller on MSM7x30 and MSM8x55
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description: |
+  The clocks of the global clock controller that the apps processor can
+  drive itself. The modem decides at boot which ones those are.
+
+  See also: include/dt-bindings/clock/qcom,msm7630-gcc.h
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-gcc
+      - items:
+          - enum:
+              - qcom,msm7230-gcc
+              - qcom,msm8255-gcc
+              - qcom,msm8655-gcc
+          - const: qcom,msm7630-gcc
+
+  reg:
+    maxItems: 1
+
+  clocks:
+    minItems: 2
+    maxItems: 68
+    description:
+      The 19.2 MHz TCXO and the 24.576 MHz LPXO, optionally followed by the
+      proc_comm version of any clock this controller provides. The modem
+      firmware decides which clocks the apps processor may drive directly,
+      and the controller hands out the proc_comm version of the others.
+
+  clock-names:
+    minItems: 2
+    maxItems: 68
+    description:
+      The names tcxo and lpxo, then the name of the clock each further
+      entry stands in for.
+    items:
+      pattern: "^(tcxo|lpxo|[a-z0-9_]+_clk)$"
+
+  "#clock-cells":
+    const: 1
+
+required:
+  - compatible
+  - reg
+  - clocks
+  - clock-names
+  - "#clock-cells"
+
+additionalProperties: false
+
+examples:
+  - |
+    clock-controller@ab800000 {
+        compatible = "qcom,msm8655-gcc", "qcom,msm7630-gcc";
+        reg = <0xab800000 0x202000>;
+        clocks = <&tcxo>, <&lpxo>;
+        clock-names = "tcxo", "lpxo";
+        #clock-cells = <1>;
+    };
