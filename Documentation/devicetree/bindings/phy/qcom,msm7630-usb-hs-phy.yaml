@@ -1,0 +1,84 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/phy/qcom,msm7630-usb-hs-phy.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm MSM7x30 USB high-speed PHY
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description:
+  45 nm USB high-speed PHY integrated in the MSM7x30 and MSM8x55 SoCs. It is
+  reached over the ULPI port of the USB controller.
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-usb-hs-phy
+      - items:
+          - enum:
+              - qcom,msm7230-usb-hs-phy
+              - qcom,msm8255-usb-hs-phy
+              - qcom,msm8655-usb-hs-phy
+          - const: qcom,msm7630-usb-hs-phy
+
+  clocks:
+    maxItems: 1
+
+  clock-names:
+    const: ref
+
+  resets:
+    maxItems: 1
+
+  reset-names:
+    const: phy
+
+  vddcx-supply:
+    description: Digital core supply.
+
+  v3p3-supply:
+    description: 3.3 V analog supply.
+
+  "#phy-cells":
+    const: 0
+
+  qcom,tune-seq:
+    $ref: /schemas/types.yaml#/definitions/uint8-matrix
+    description:
+      Fields of the vendor registers to change after calibration, to tune
+      the transmitter for the board.
+    maxItems: 16
+    items:
+      items:
+        - description: ULPI register address
+          minimum: 0x30
+          maximum: 0x3f
+        - description: mask of the bits to change
+        - description: value of those bits
+
+required:
+  - compatible
+  - resets
+  - reset-names
+  - "#phy-cells"
+
+additionalProperties: false
+
+examples:
+  - |
+    #include <dt-bindings/clock/qcom,msm7630-proc-comm.h>
+
+    usb {
+        ulpi {
+            phy {
+                compatible = "qcom,msm8655-usb-hs-phy", "qcom,msm7630-usb-hs-phy";
+                resets = <&pcom PCOM_USB_PHY_CLK>;
+                reset-names = "phy";
+                #phy-cells = <0>;
+                qcom,tune-seq = /bits/ 8 <0x32 0x30 0x30>;
+            };
+        };
+    };
