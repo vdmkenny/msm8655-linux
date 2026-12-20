@@ -333,6 +333,15 @@ config IPQ_NSSCC_QCA8K
 	  Say Y or M if you want to use network features of switch or
 	  PHY device. Select this for the root clock of qca8k.
 
+config MSM_PROC_COMM_CLK
+	tristate "MSM7x30 modem-controlled clocks"
+	depends on QCOM_PROC_COMM
+	help
+	  Support for the clocks and clock resets that the modem controls
+	  on MSM7x30 and MSM8x55 devices, requested over proc_comm.
+	  Say Y if you want to use the third UART, the USB PHY or block
+	  resets on these devices.
+
 config MSM_GCC_7X30
 	tristate "MSM7x30 / MSM8x55 Global Clock Controller"
 	depends on ARM || COMPILE_TEST
