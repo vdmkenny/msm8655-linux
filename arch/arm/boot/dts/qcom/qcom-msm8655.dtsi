@@ -7,12 +7,44 @@
 	compatible = "qcom,msm8655";
 };
 
+&acc {
+	compatible = "qcom,msm8655-acc", "qcom,msm7630-acc";
+};
+
 &apcs {
 	compatible = "qcom,msm8655-apcs", "syscon";
 };
 
+&cpu_opp_table {
+	opp-1024000000 {
+		opp-hz = /bits/ 64 <1024000000>;
+		opp-microvolt = <1200000>;
+		clock-latency-ns = <50000>;
+	};
+
+	opp-1200000000 {
+		opp-hz = /bits/ 64 <1200000000>;
+		opp-microvolt = <1200000>;
+		clock-latency-ns = <50000>;
+	};
+
+	opp-1401600000 {
+		opp-hz = /bits/ 64 <1401600000>;
+		opp-microvolt = <1250000>;
+		clock-latency-ns = <50000>;
+	};
+};
+
 &gcc {
 	compatible = "qcom,msm8655-gcc", "qcom,msm7630-gcc";
+};
+
+&i2c1 {
+	compatible = "qcom,msm8655-i2c", "qcom,msm7630-i2c";
+};
+
+&i2c2 {
+	compatible = "qcom,msm8655-i2c", "qcom,msm7630-i2c";
 };
 
 &intc {
@@ -23,6 +55,18 @@
 	compatible = "qcom,msm8655-proc-comm", "qcom,msm7630-proc-comm";
 };
 
+&saw {
+	compatible = "qcom,msm8655-saw", "qcom,msm7630-saw";
+};
+
+&smd {
+	compatible = "qcom,msm8655-smd", "qcom,msm7630-smd", "qcom,smd";
+};
+
 &tlmm {
 	compatible = "qcom,msm8655-pinctrl", "qcom,msm7630-pinctrl";
+};
+
+&usb_hs_phy {
+	compatible = "qcom,msm8655-usb-hs-phy", "qcom,msm7630-usb-hs-phy";
 };

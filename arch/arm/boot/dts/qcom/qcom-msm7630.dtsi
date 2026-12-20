@@ -43,6 +43,43 @@
 			compatible = "qcom,scorpion";
 			device_type = "cpu";
 			reg = <0>;
+			clocks = <&acc>;
+			cpu-supply = <&saw>;
+			operating-points-v2 = <&cpu_opp_table>;
+		};
+	};
+
+	cpu_opp_table: opp-table {
+		compatible = "operating-points-v2";
+
+		opp-122880000 {
+			opp-hz = /bits/ 64 <122880000>;
+			opp-microvolt = <900000>;
+			clock-latency-ns = <50000>;
+		};
+
+		opp-245760000 {
+			opp-hz = /bits/ 64 <245760000>;
+			opp-microvolt = <900000>;
+			clock-latency-ns = <50000>;
+		};
+
+		opp-368640000 {
+			opp-hz = /bits/ 64 <368640000>;
+			opp-microvolt = <900000>;
+			clock-latency-ns = <50000>;
+		};
+
+		opp-768000000 {
+			opp-hz = /bits/ 64 <768000000>;
+			opp-microvolt = <1050000>;
+			clock-latency-ns = <50000>;
+		};
+
+		opp-806400000 {
+			opp-hz = /bits/ 64 <806400000>;
+			opp-microvolt = <1100000>;
+			clock-latency-ns = <50000>;
 		};
 	};
 
@@ -160,6 +197,35 @@
 		};
 	};
 
+	smd: smd {
+		compatible = "qcom,msm7630-smd", "qcom,smd";
+
+		smd-edge {
+			interrupts = <22 IRQ_TYPE_EDGE_RISING>;
+			qcom,ipc = <&apcs 8 0>;
+			qcom,smd-edge = <0>;
+		};
+	};
+
+	smsm {
+		compatible = "qcom,smsm";
+		#address-cells = <1>;
+		#size-cells = <0>;
+		qcom,ipc-1 = <&apcs 8 5>;
+
+		apps_smsm: apps@0 {
+			reg = <0>;
+			#qcom,smem-state-cells = <1>;
+		};
+
+		modem_smsm: modem@1 {
+			reg = <1>;
+			interrupts = <27 IRQ_TYPE_EDGE_RISING>;
+			interrupt-controller;
+			#interrupt-cells = <2>;
+		};
+	};
+
 	soc: soc {
 		compatible = "simple-bus";
 		#address-cells = <1>;
@@ -236,7 +302,18 @@
 			assigned-clock-rates = <60000000>;
 			resets = <&pcom PCOM_USB_HS_CLK>;
 			reset-names = "core";
+			phys = <&usb_hs_phy>;
+			phy-names = "usb-phy";
 			status = "disabled";
+
+			ulpi {
+				usb_hs_phy: phy {
+					compatible = "qcom,msm7630-usb-hs-phy";
+					resets = <&pcom PCOM_USB_PHY_CLK>;
+					reset-names = "phy";
+					#phy-cells = <0>;
+				};
+			};
 		};
 
 		gcc: clock-controller@ab800000 {
@@ -418,6 +495,50 @@
 			status = "disabled";
 		};
 
+		i2c1: i2c@acd00000 {
+			compatible = "qcom,msm7630-i2c";
+			reg = <0xacd00000 0x1000>;
+			interrupts = <53 IRQ_TYPE_EDGE_RISING>;
+			clocks = <&gcc I2C_CLK>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			i2c1_pri: i2c-bus@0 {
+				reg = <0>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+			};
+
+			i2c1_aux: i2c-bus@1 {
+				reg = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+			};
+		};
+
+		i2c2: i2c@acf00000 {
+			compatible = "qcom,msm7630-i2c";
+			reg = <0xacf00000 0x1000>;
+			interrupts = <54 IRQ_TYPE_EDGE_RISING>;
+			clocks = <&gcc I2C_2_CLK>;
+			#address-cells = <1>;
+			#size-cells = <0>;
+			status = "disabled";
+
+			i2c2_pri: i2c-bus@0 {
+				reg = <0>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+			};
+
+			i2c2_aux: i2c-bus@1 {
+				reg = <1>;
+				#address-cells = <1>;
+				#size-cells = <0>;
+			};
+		};
+
 		ssbi: ssbi@ad900000 {
 			compatible = "qcom,ssbi";
 			reg = <0xad900000 0x1000>;
@@ -440,6 +561,24 @@
 			clock-frequency = <24576000>;
 			clocks = <&sleep_clk>;
 			clock-names = "sleep";
+		};
+
+		acc: clock-controller@c0101000 {
+			compatible = "qcom,msm7630-acc";
+			reg = <0xc0101000 0x1000>;
+			clocks = <&lpxo>, <&gcc PLL1>, <&gcc PLL2>, <&gcc PLL3>,
+				 <&pcom PCOM_EBI1_CLK>;
+			clock-names = "lpxo", "pll1", "pll2", "pll3", "bus";
+			#clock-cells = <0>;
+		};
+
+		saw: regulator@c0102000 {
+			compatible = "qcom,msm7630-saw";
+			reg = <0xc0102000 0x1000>;
+			regulator-name = "vdd_cpu";
+			regulator-min-microvolt = <900000>;
+			regulator-max-microvolt = <1250000>;
+			regulator-always-on;
 		};
 
 		apcs: syscon@c0182000 {

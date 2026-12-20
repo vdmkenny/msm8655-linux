@@ -31,6 +31,8 @@
 		ranges;
 
 		smem_region: smem@100000 {
+			compatible = "qcom,msm8655-smem", "qcom,msm7630-smem",
+				     "qcom,smem";
 			reg = <0x00100000 0x100000>;
 			no-map;
 		};
@@ -46,5 +48,9 @@
 };
 
 &uart2 {
+	status = "okay";
+};
+
+&usb {
 	status = "okay";
 };
