@@ -381,6 +381,9 @@ int qcom_smem_bust_hwspin_lock_by_host(unsigned int host)
 	if (host == SMEM_HOST_APPS || host >= SMEM_HOST_COUNT)
 		return -EINVAL;
 
+	if (!__smem->hwlock)
+		return 0;
+
 	return hwspin_lock_bust(__smem->hwlock, SMEM_HOST_ID_TO_HWSPINLOCK_ID(host));
 }
 EXPORT_SYMBOL_GPL(qcom_smem_bust_hwspin_lock_by_host);
@@ -519,6 +522,13 @@ int qcom_smem_alloc(unsigned host, unsigned item, size_t size)
 
 	if (WARN_ON(item >= __smem->item_count))
 		return -EINVAL;
+
+	if (!__smem->hwlock) {
+		if (IS_ERR(qcom_smem_get(host, item, NULL)))
+			return -EOPNOTSUPP;
+
+		return -EEXIST;
+	}
 
 	ret = hwspin_lock_timeout_irqsave(__smem->hwlock,
 					  HWSPINLOCK_TIMEOUT,
@@ -1126,6 +1136,7 @@ static int qcom_smem_probe(struct platform_device *pdev)
 	unsigned long flags;
 	int num_regions;
 	int hwlock_id;
+	bool legacy;
 	u32 version;
 	u32 size;
 	int ret;
@@ -1185,20 +1196,28 @@ static int qcom_smem_probe(struct platform_device *pdev)
 		return -EINVAL;
 	}
 
-	hwlock_id = of_hwspin_lock_get_id(pdev->dev.of_node, 0);
-	if (hwlock_id < 0)
-		return dev_err_probe(&pdev->dev, hwlock_id,
-				     "failed to retrieve hwlock\n");
+	legacy = of_device_is_compatible(pdev->dev.of_node, "qcom,msm7630-smem");
+	if (!legacy) {
+		hwlock_id = of_hwspin_lock_get_id(pdev->dev.of_node, 0);
+		if (hwlock_id < 0)
+			return dev_err_probe(&pdev->dev, hwlock_id,
+					     "failed to retrieve hwlock\n");
 
-	smem->hwlock = devm_hwspin_lock_request_specific(&pdev->dev, hwlock_id);
-	if (!smem->hwlock)
-		return -ENXIO;
+		smem->hwlock = devm_hwspin_lock_request_specific(&pdev->dev,
+								 hwlock_id);
+		if (!smem->hwlock)
+			return -ENXIO;
 
-	ret = hwspin_lock_timeout_irqsave(smem->hwlock, HWSPINLOCK_TIMEOUT, &flags);
-	if (ret)
-		return ret;
+		ret = hwspin_lock_timeout_irqsave(smem->hwlock,
+						  HWSPINLOCK_TIMEOUT, &flags);
+		if (ret)
+			return ret;
+	}
+
 	size = readl_relaxed(&header->available) + readl_relaxed(&header->free_offset);
-	hwspin_unlock_irqrestore(smem->hwlock, &flags);
+
+	if (smem->hwlock)
+		hwspin_unlock_irqrestore(smem->hwlock, &flags);
 
 	version = qcom_smem_get_sbl_version(smem);
 	/*
@@ -1207,6 +1226,11 @@ static int qcom_smem_probe(struct platform_device *pdev)
 	 * partition is mapped again.
 	 */
 	devm_iounmap(smem->dev, smem->regions[0].virt_base);
+
+	/* Modems that predate the version field use the global heap too. */
+	if (legacy && (version >> 16) < SMEM_GLOBAL_HEAP_VERSION)
+		version = SMEM_GLOBAL_HEAP_VERSION << 16;
+
 	switch (version >> 16) {
 	case SMEM_GLOBAL_PART_VERSION:
 		ret = qcom_smem_set_global_partition(smem);
@@ -1249,6 +1273,7 @@ static void qcom_smem_remove(struct platform_device *pdev)
 }
 
 static const struct of_device_id qcom_smem_of_match[] = {
+	{ .compatible = "qcom,msm7630-smem" },
 	{ .compatible = "qcom,smem" },
 	{}
 };
