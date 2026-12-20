@@ -8,6 +8,7 @@
 #include <linux/bitops.h>
 #include <linux/clk-provider.h>
 #include <linux/kernel.h>
+#include <linux/math64.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
 #include <linux/of.h>
@@ -58,6 +59,11 @@
 
 #define PLL4_STATUS		0x0254
 #define PLL1_STATUS		0x0334
+#define PLL2_L_VAL		0x033c
+#define PLL2_M_VAL		0x0340
+#define PLL2_N_VAL		0x0344
+#define PLL2_CONFIG		0x034c
+#define PLL2_CONFIG_PRE_DIV	BIT(15)
 #define PLL2_STATUS		0x0350
 #define PLL3_STATUS		0x036c
 #define PLL_STATUS_ACTIVE	BIT(16)
@@ -82,7 +88,7 @@ static const struct clk_parent_data gcc_lpxo = {
 	.fw_name = "lpxo",
 };
 
-/* The modem programs these PLLs; the apps processor only votes. */
+/* The modem programs these PLLs, except PLL2; the apps processor votes. */
 struct clk_vote_pll {
 	u32 status_reg;
 	unsigned long rate;
@@ -125,6 +131,95 @@ static const struct clk_ops clk_vote_pll_ops = {
 	.recalc_rate = clk_vote_pll_recalc_rate,
 };
 
+struct pll2_freq {
+	unsigned long rate;
+	u32 l;
+	u32 m;
+	u32 n;
+	bool pre_div;
+};
+
+static const struct pll2_freq pll2_freqs[] = {
+	{ 806400000, 42, 0, 1, false },
+	{ 1024000000, 53, 1, 3, false },
+	{ 1200000000, 125, 0, 1, true },
+	{ 1401600000, 73, 0, 1, false },
+};
+
+static unsigned long clk_pll2_recalc_rate(struct clk_hw *hw,
+					  unsigned long parent_rate)
+{
+	struct regmap *regmap = to_clk_regmap(hw)->regmap;
+	u32 l, m, n, config;
+	u64 rate;
+
+	regmap_read(regmap, PLL2_L_VAL, &l);
+	regmap_read(regmap, PLL2_M_VAL, &m);
+	regmap_read(regmap, PLL2_N_VAL, &n);
+	regmap_read(regmap, PLL2_CONFIG, &config);
+
+	rate = (u64)parent_rate * (l & 0xff);
+	if (n)
+		rate += div_u64((u64)parent_rate * m, n);
+	if (config & PLL2_CONFIG_PRE_DIV)
+		rate >>= 1;
+
+	return rate;
+}
+
+static int clk_pll2_determine_rate(struct clk_hw *hw,
+				   struct clk_rate_request *req)
+{
+	const struct pll2_freq *f = &pll2_freqs[0];
+	int i;
+
+	for (i = 1; i < ARRAY_SIZE(pll2_freqs); i++)
+		if (pll2_freqs[i].rate <= req->rate)
+			f = &pll2_freqs[i];
+
+	req->rate = f->rate;
+
+	return 0;
+}
+
+/* Nothing may run from the PLL while it is programmed. */
+static int clk_pll2_set_rate(struct clk_hw *hw, unsigned long rate,
+			     unsigned long parent_rate)
+{
+	struct regmap *regmap = to_clk_regmap(hw)->regmap;
+	const struct pll2_freq *f = NULL;
+	bool enabled;
+	int i;
+
+	for (i = 0; i < ARRAY_SIZE(pll2_freqs); i++)
+		if (pll2_freqs[i].rate == rate)
+			f = &pll2_freqs[i];
+
+	if (!f)
+		return -EINVAL;
+
+	enabled = clk_is_enabled_regmap(hw);
+	if (enabled)
+		clk_disable_regmap(hw);
+
+	regmap_write(regmap, PLL2_L_VAL, f->l);
+	regmap_write(regmap, PLL2_M_VAL, f->m);
+	regmap_write(regmap, PLL2_N_VAL, f->n);
+	regmap_update_bits(regmap, PLL2_CONFIG, PLL2_CONFIG_PRE_DIV,
+			   f->pre_div ? PLL2_CONFIG_PRE_DIV : 0);
+
+	return enabled ? clk_vote_pll_enable(hw) : 0;
+}
+
+static const struct clk_ops clk_pll2_ops = {
+	.enable = clk_vote_pll_enable,
+	.disable = clk_disable_regmap,
+	.is_enabled = clk_is_enabled_regmap,
+	.recalc_rate = clk_pll2_recalc_rate,
+	.determine_rate = clk_pll2_determine_rate,
+	.set_rate = clk_pll2_set_rate,
+};
+
 static struct clk_vote_pll pll1 = {
 	.status_reg = PLL1_STATUS,
 	.rate = 768000000,
@@ -142,7 +237,6 @@ static struct clk_vote_pll pll1 = {
 
 static struct clk_vote_pll pll2 = {
 	.status_reg = PLL2_STATUS,
-	.rate = 806400000,
 	.clkr = {
 		.enable_reg = PLL_ENA,
 		.enable_mask = BIT(2),
@@ -150,7 +244,7 @@ static struct clk_vote_pll pll2 = {
 			.name = "pll2",
 			.parent_data = &gcc_tcxo,
 			.num_parents = 1,
-			.ops = &clk_vote_pll_ops,
+			.ops = &clk_pll2_ops,
 		},
 	},
 };
