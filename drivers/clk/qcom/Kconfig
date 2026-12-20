@@ -351,6 +351,15 @@ config MSM_GCC_7X30
 	  UART, I2C, USB and SD/eMMC. The modem decides at boot which of
 	  these clocks the apps processor may drive.
 
+config MSM_ACC_7X30
+	tristate "MSM7x30 / MSM8x55 CPU clock"
+	depends on ARM || COMPILE_TEST
+	help
+	  Support for the CPU clock on msm7x30 and msm8x55 devices,
+	  including the PLL and memory bus clock changes that a switch
+	  between CPU rates needs.
+	  Say Y if you want to scale the CPU frequency on these devices.
+
 config MSM_GCC_8660
 	tristate "MSM8660 Global Clock Controller"
 	depends on ARM || COMPILE_TEST
