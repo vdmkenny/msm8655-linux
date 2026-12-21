@@ -21,6 +21,7 @@ description: |
 properties:
   compatible:
     enum:
+      - isil,isl29011
       - isil,isl29018
       - isil,isl29023
       - isil,isl29035
