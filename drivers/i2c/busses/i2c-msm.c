@@ -10,10 +10,12 @@
 #include <linux/clk.h>
 #include <linux/completion.h>
 #include <linux/delay.h>
+#include <linux/hwspinlock.h>
 #include <linux/i2c.h>
 #include <linux/interrupt.h>
 #include <linux/io.h>
 #include <linux/iopoll.h>
+#include <linux/jiffies.h>
 #include <linux/module.h>
 #include <linux/mutex.h>
 #include <linux/of.h>
@@ -47,6 +49,7 @@
 #define MSM_I2C_NUM_BUSES		2
 #define MSM_I2C_POLL_TIMEOUT_US		250000
 #define MSM_I2C_RX_STATE_TIMEOUT_US	2000
+#define MSM_I2C_MODEM_LOCK_MS		1000
 
 struct msm_i2c;
 
@@ -64,6 +67,7 @@ struct msm_i2c {
 	u32 setup_delay_us;
 	struct msm_i2c_bus bus[MSM_I2C_NUM_BUSES];
 	struct mutex bus_lock;	/* one transfer at a time on either bus */
+	struct hwspinlock *hwlock;
 	spinlock_t lock;	/* protects the state of the message in flight */
 	struct completion done;
 	struct i2c_msg *msg;
@@ -247,6 +251,24 @@ static void msm_i2c_start_msg(struct msm_i2c *i2c, struct i2c_msg *msg,
 	spin_unlock_irqrestore(&i2c->lock, flags);
 }
 
+/* The modem drives the same controller and holds the lock for a transfer. */
+static int msm_i2c_lock_modem(struct msm_i2c *i2c)
+{
+	unsigned long timeout = jiffies + msecs_to_jiffies(MSM_I2C_MODEM_LOCK_MS);
+
+	if (!i2c->hwlock)
+		return 0;
+
+	while (hwspin_trylock_raw(i2c->hwlock)) {
+		if (time_after(jiffies, timeout))
+			return -EBUSY;
+
+		usleep_range(100, 200);
+	}
+
+	return 0;
+}
+
 static int msm_i2c_xfer(struct i2c_adapter *adap, struct i2c_msg *msgs, int num)
 {
 	struct msm_i2c_bus *bus = i2c_get_adapdata(adap);
@@ -261,6 +283,10 @@ static int msm_i2c_xfer(struct i2c_adapter *adap, struct i2c_msg *msgs, int num)
 		return ret;
 
 	mutex_lock(&i2c->bus_lock);
+
+	ret = msm_i2c_lock_modem(i2c);
+	if (ret)
+		goto unlock;
 
 	writel(bus->index, i2c->base + I2C_INTERFACE_SELECT);
 	enable_irq(i2c->irq);
@@ -304,6 +330,9 @@ static int msm_i2c_xfer(struct i2c_adapter *adap, struct i2c_msg *msgs, int num)
 	spin_unlock_irqrestore(&i2c->lock, flags);
 
 	disable_irq(i2c->irq);
+	if (i2c->hwlock)
+		hwspin_unlock_raw(i2c->hwlock);
+unlock:
 	mutex_unlock(&i2c->bus_lock);
 	clk_disable_unprepare(i2c->clk);
 
@@ -431,6 +460,7 @@ static int msm_i2c_probe(struct platform_device *pdev)
 	struct device *dev = &pdev->dev;
 	struct msm_i2c *i2c;
 	u32 bus_hz = I2C_MAX_STANDARD_MODE_FREQ;
+	int hwlock;
 	int ret;
 
 	i2c = devm_kzalloc(dev, sizeof(*i2c), GFP_KERNEL);
@@ -444,6 +474,17 @@ static int msm_i2c_probe(struct platform_device *pdev)
 	ret = devm_mutex_init(dev, &i2c->bus_lock);
 	if (ret)
 		return ret;
+
+	if (device_property_present(dev, "hwlocks")) {
+		hwlock = of_hwspin_lock_get_id(dev->of_node, 0);
+		if (hwlock < 0)
+			return dev_err_probe(dev, hwlock,
+					     "failed to get the modem lock\n");
+
+		i2c->hwlock = devm_hwspin_lock_request_specific(dev, hwlock);
+		if (!i2c->hwlock)
+			return -ENXIO;
+	}
 
 	i2c->base = devm_platform_ioremap_resource(pdev, 0);
 	if (IS_ERR(i2c->base))
