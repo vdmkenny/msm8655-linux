@@ -178,9 +178,11 @@ static int smsm_update_bits(void *data, u32 mask, u32 value)
 	for (host = 0; host < smsm->num_hosts; host++) {
 		hostp = &smsm->hosts[host];
 
-		val = readl(smsm->subscription + host);
-		if (!(val & changes))
-			continue;
+		if (smsm->subscription) {
+			val = readl(smsm->subscription + host);
+			if (!(val & changes))
+				continue;
+		}
 
 		if (hostp->mbox_chan) {
 			mbox_send_message(hostp->mbox_chan, NULL);
@@ -589,21 +591,27 @@ static int qcom_smsm_probe(struct platform_device *pdev)
 	/* Acquire the list of interrupt mask vectors */
 	size = smsm->num_entries * smsm->num_hosts * sizeof(u32);
 	ret = qcom_smem_alloc(QCOM_SMEM_HOST_ANY, SMEM_SMSM_CPU_INTR_MASK, size);
-	if (ret < 0 && ret != -EEXIST) {
+	if (ret == -EOPNOTSUPP) {
+		/* Without the mask every host is told about every change. */
+		intr_mask = NULL;
+	} else if (ret < 0 && ret != -EEXIST) {
 		dev_err(&pdev->dev, "unable to allocate smsm interrupt mask\n");
 		goto out_put;
-	}
-
-	intr_mask = qcom_smem_get(QCOM_SMEM_HOST_ANY, SMEM_SMSM_CPU_INTR_MASK, NULL);
-	if (IS_ERR(intr_mask)) {
-		dev_err(&pdev->dev, "unable to acquire shared memory interrupt mask\n");
-		ret = PTR_ERR(intr_mask);
-		goto out_put;
+	} else {
+		intr_mask = qcom_smem_get(QCOM_SMEM_HOST_ANY,
+					  SMEM_SMSM_CPU_INTR_MASK, NULL);
+		if (IS_ERR(intr_mask)) {
+			dev_err(&pdev->dev, "unable to acquire shared memory interrupt mask\n");
+			ret = PTR_ERR(intr_mask);
+			goto out_put;
+		}
 	}
 
 	/* Setup the reference to the local state bits */
 	smsm->local_state = states + smsm->local_host;
-	smsm->subscription = intr_mask + smsm->local_host * smsm->num_hosts;
+	if (intr_mask)
+		smsm->subscription = intr_mask +
+				     smsm->local_host * smsm->num_hosts;
 
 	/* Register the outgoing state */
 	smsm->state = qcom_smem_state_register(local_node, &smsm_state_ops, smsm);
@@ -631,8 +639,10 @@ static int qcom_smsm_probe(struct platform_device *pdev)
 		entry->remote_state = states + id;
 
 		/* Setup subscription pointers and unsubscribe to any kicks */
-		entry->subscription = intr_mask + id * smsm->num_hosts;
-		writel(0, entry->subscription + smsm->local_host);
+		if (intr_mask) {
+			entry->subscription = intr_mask + id * smsm->num_hosts;
+			writel(0, entry->subscription + smsm->local_host);
+		}
 
 		ret = smsm_inbound_entry(smsm, entry, node);
 		if (ret < 0)
