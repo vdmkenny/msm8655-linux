@@ -1197,7 +1197,8 @@ static int qcom_smem_probe(struct platform_device *pdev)
 	}
 
 	legacy = of_device_is_compatible(pdev->dev.of_node, "qcom,msm7630-smem");
-	if (!legacy) {
+	if (!legacy ||
+	    of_property_present(pdev->dev.of_node, "hwlocks")) {
 		hwlock_id = of_hwspin_lock_get_id(pdev->dev.of_node, 0);
 		if (hwlock_id < 0)
 			return dev_err_probe(&pdev->dev, hwlock_id,
