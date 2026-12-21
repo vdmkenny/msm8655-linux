@@ -20,7 +20,18 @@ description:
 
 properties:
   compatible:
-    const: qcom,smsm
+    oneOf:
+      - const: qcom,smsm
+      - items:
+          - const: qcom,msm7630-smsm
+          - const: qcom,smsm
+      - items:
+          - enum:
+              - qcom,msm7230-smsm
+              - qcom,msm8255-smsm
+              - qcom,msm8655-smsm
+          - const: qcom,msm7630-smsm
+          - const: qcom,smsm
 
   '#address-cells':
     const: 1
