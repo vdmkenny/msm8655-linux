@@ -23,6 +23,9 @@
 #include <linux/property.h>
 #include <linux/scatterlist.h>
 
+/* Input, output and error have a line each on the oldest controllers. */
+#define QUP_MAX_IRQS		3
+
 /* QUP Registers */
 #define QUP_CONFIG		0x000
 #define QUP_STATE		0x004
@@ -227,7 +230,8 @@ struct qup_i2c_bam {
 struct qup_i2c_dev {
 	struct device		*dev;
 	void __iomem		*base;
-	int			irq;
+	int			irq[QUP_MAX_IRQS];
+	int			num_irqs;
 	struct clk		*clk;
 	struct clk		*pclk;
 	struct icc_path		*icc_path;
@@ -284,6 +288,22 @@ struct qup_i2c_dev {
 	/* function to write tags in tx fifo for i2c read transfer */
 	void (*write_rx_tags)(struct qup_i2c_dev *qup);
 };
+
+static void qup_i2c_enable_irqs(struct qup_i2c_dev *qup)
+{
+	int i;
+
+	for (i = 0; i < qup->num_irqs; i++)
+		enable_irq(qup->irq[i]);
+}
+
+static void qup_i2c_disable_irqs(struct qup_i2c_dev *qup)
+{
+	int i;
+
+	for (i = 0; i < qup->num_irqs; i++)
+		disable_irq(qup->irq[i]);
+}
 
 static irqreturn_t qup_i2c_interrupt(int irq, void *dev)
 {
@@ -869,7 +889,7 @@ static int qup_i2c_bam_xfer(struct i2c_adapter *adap, struct i2c_msg *msg,
 	if (ret)
 		return ret;
 
-	enable_irq(qup->irq);
+	qup_i2c_enable_irqs(qup);
 	ret = qup_i2c_req_dma(qup);
 
 	if (ret)
@@ -919,7 +939,7 @@ static int qup_i2c_bam_xfer(struct i2c_adapter *adap, struct i2c_msg *msg,
 	}
 
 out:
-	disable_irq(qup->irq);
+	qup_i2c_disable_irqs(qup);
 
 	qup->msg = NULL;
 	return ret;
@@ -1040,7 +1060,7 @@ static int qup_i2c_conf_xfer_v1(struct qup_i2c_dev *qup, bool is_rx)
 		return ret;
 
 	reinit_completion(&qup->xfer);
-	enable_irq(qup->irq);
+	qup_i2c_enable_irqs(qup);
 	if (!blk->is_tx_blk_mode) {
 		blk->tx_fifo_free = qup->out_fifo_sz;
 
@@ -1061,7 +1081,7 @@ static int qup_i2c_conf_xfer_v1(struct qup_i2c_dev *qup, bool is_rx)
 	ret = qup_i2c_bus_active(qup, ONE_BYTE);
 
 err:
-	disable_irq(qup->irq);
+	qup_i2c_disable_irqs(qup);
 	return ret;
 }
 
@@ -1414,7 +1434,7 @@ qup_i2c_conf_xfer_v2(struct qup_i2c_dev *qup, bool is_rx, bool is_first,
 	}
 
 	reinit_completion(&qup->xfer);
-	enable_irq(qup->irq);
+	qup_i2c_enable_irqs(qup);
 	/*
 	 * In FIFO mode, tx FIFO can be written directly while in block mode the
 	 * it will be written after getting OUT_BLOCK_WRITE_REQ interrupt
@@ -1444,7 +1464,7 @@ qup_i2c_conf_xfer_v2(struct qup_i2c_dev *qup, bool is_rx, bool is_first,
 	}
 
 err:
-	disable_irq(qup->irq);
+	qup_i2c_disable_irqs(qup);
 	return ret;
 }
 
@@ -1702,8 +1722,10 @@ static int qup_i2c_probe(struct platform_device *pdev)
 	int ret, fs_div, hs_div;
 	u32 src_clk_freq = DEFAULT_SRC_CLK;
 	u32 clk_freq = DEFAULT_CLK_FREQ;
+	unsigned long irq_flags;
 	int blocks;
 	bool is_qup_v1;
+	int i;
 
 	qup = devm_kzalloc(&pdev->dev, sizeof(*qup), GFP_KERNEL);
 	if (!qup)
@@ -1724,7 +1746,8 @@ static int qup_i2c_probe(struct platform_device *pdev)
 		}
 	}
 
-	if (device_is_compatible(&pdev->dev, "qcom,i2c-qup-v1.1.1")) {
+	if (device_is_compatible(&pdev->dev, "qcom,i2c-qup-v1.1.1") ||
+	    device_is_compatible(&pdev->dev, "qcom,msm7630-i2c-qup")) {
 		qup->adap.algo = &qup_i2c_algo;
 		qup->adap.quirks = &qup_i2c_quirks;
 		is_qup_v1 = true;
@@ -1806,10 +1829,16 @@ nodma:
 		goto fail_dma;
 	}
 
-	qup->irq = platform_get_irq(pdev, 0);
-	if (qup->irq < 0) {
-		ret = qup->irq;
-		goto fail_dma;
+	qup->num_irqs = 1;
+	if (platform_irq_count(pdev) == QUP_MAX_IRQS)
+		qup->num_irqs = QUP_MAX_IRQS;
+
+	for (i = 0; i < qup->num_irqs; i++) {
+		qup->irq[i] = platform_get_irq(pdev, i);
+		if (qup->irq[i] < 0) {
+			ret = qup->irq[i];
+			goto fail_dma;
+		}
 	}
 
 	if (has_acpi_companion(qup->dev)) {
@@ -1850,12 +1879,18 @@ nodma:
 	if (ret)
 		goto fail;
 
-	ret = devm_request_irq(qup->dev, qup->irq, qup_i2c_interrupt,
-			       IRQF_TRIGGER_HIGH | IRQF_NO_AUTOEN,
-			       "i2c_qup", qup);
-	if (ret) {
-		dev_err(qup->dev, "Request %d IRQ failed\n", qup->irq);
-		goto fail;
+	/* Separate lines are edge triggered, a combined one is level. */
+	irq_flags = qup->num_irqs == 1 ? IRQF_TRIGGER_HIGH : IRQF_TRIGGER_RISING;
+
+	for (i = 0; i < qup->num_irqs; i++) {
+		ret = devm_request_irq(qup->dev, qup->irq[i], qup_i2c_interrupt,
+				       irq_flags | IRQF_NO_AUTOEN,
+				       "i2c_qup", qup);
+		if (ret) {
+			dev_err(qup->dev, "Request %d IRQ failed\n",
+				qup->irq[i]);
+			goto fail;
+		}
 	}
 
 	hw_ver = readl(qup->base + QUP_HW_VERSION);
@@ -1967,7 +2002,7 @@ static void qup_i2c_remove(struct platform_device *pdev)
 		dma_release_channel(qup->brx.dma);
 	}
 
-	disable_irq(qup->irq);
+	qup_i2c_disable_irqs(qup);
 	qup_i2c_disable_clocks(qup);
 	i2c_del_adapter(&qup->adap);
 	pm_runtime_disable(qup->dev);
@@ -2018,6 +2053,7 @@ static const struct dev_pm_ops qup_i2c_qup_pm_ops = {
 
 static const struct of_device_id qup_i2c_dt_match[] = {
 	{ .compatible = "qcom,i2c-qup-v1.1.1" },
+	{ .compatible = "qcom,msm7630-i2c-qup" },
 	{ .compatible = "qcom,i2c-qup-v2.1.1" },
 	{ .compatible = "qcom,i2c-qup-v2.2.1" },
 	{}
