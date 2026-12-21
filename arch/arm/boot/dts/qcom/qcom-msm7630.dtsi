@@ -307,6 +307,31 @@
 			status = "disabled";
 		};
 
+		gpu: gpu@a3500000 {
+			compatible = "qcom,adreno-205.0", "qcom,adreno";
+			reg = <0xa3500000 0x20000>;
+			reg-names = "kgsl_3d0_reg_memory";
+			interrupts = <83 IRQ_TYPE_LEVEL_HIGH>;
+			interrupt-names = "kgsl_3d0_irq";
+			clocks = <&gcc GRP_3D_CLK>, <&gcc GRP_3D_P_CLK>,
+				 <&gcc IMEM_CLK>;
+			clock-names = "core", "iface", "mem_iface";
+			operating-points-v2 = <&gpu_opp_table>;
+			status = "disabled";
+
+			gpu_opp_table: opp-table {
+				compatible = "operating-points-v2";
+
+				opp-192000000 {
+					opp-hz = /bits/ 64 <192000000>;
+				};
+
+				opp-245760000 {
+					opp-hz = /bits/ 64 <245760000>;
+				};
+			};
+		};
+
 		usb: usb@a3600000 {
 			compatible = "qcom,ci-hdrc";
 			reg = <0xa3600000 0x200>, <0xa3600200 0x200>;

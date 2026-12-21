@@ -40,6 +40,10 @@
 	};
 };
 
+&gpu {
+	status = "okay";
+};
+
 &mddi {
 	qcom,mddi-type = <2>;
 	status = "okay";
