@@ -30,6 +30,11 @@ properties:
   interrupts:
     maxItems: 1
 
+  hwlocks:
+    maxItems: 1
+    description:
+      Lock the modem holds while it drives the controller itself.
+
   clocks:
     maxItems: 1
 
