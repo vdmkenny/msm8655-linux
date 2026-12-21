@@ -35,6 +35,7 @@
 				     "qcom,smem";
 			reg = <0x00100000 0x100000>;
 			no-map;
+			hwlocks = <&smem_mutex 3>;
 		};
 	};
 };

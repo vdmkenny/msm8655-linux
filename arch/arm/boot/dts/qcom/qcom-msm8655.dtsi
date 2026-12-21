@@ -71,6 +71,14 @@
 	compatible = "qcom,msm8655-smd", "qcom,msm7630-smd", "qcom,smd";
 };
 
+&smem_mutex {
+	compatible = "qcom,msm8655-smem-mutex", "qcom,msm7630-smem-mutex";
+};
+
+&smsm {
+	compatible = "qcom,msm8655-smsm", "qcom,msm7630-smsm", "qcom,smsm";
+};
+
 &tlmm {
 	compatible = "qcom,msm8655-pinctrl", "qcom,msm7630-pinctrl";
 };

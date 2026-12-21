@@ -49,6 +49,14 @@
 		};
 	};
 
+	smem_mutex: hwlock {
+		compatible = "qcom,msm7630-smem-mutex";
+		memory-region = <&smem_region>;
+		#hwlock-cells = <1>;
+		qcom,dal-lock-names = "PMIC_SSBI", "I2C02000021",
+				      "I2C02000022";
+	};
+
 	cpu_opp_table: opp-table {
 		compatible = "operating-points-v2";
 
@@ -207,8 +215,8 @@
 		};
 	};
 
-	smsm {
-		compatible = "qcom,smsm";
+	smsm: smsm {
+		compatible = "qcom,msm7630-smsm", "qcom,smsm";
 		#address-cells = <1>;
 		#size-cells = <0>;
 		qcom,ipc-1 = <&apcs 8 5>;
@@ -514,6 +522,7 @@
 			compatible = "qcom,msm7630-i2c";
 			reg = <0xacd00000 0x1000>;
 			interrupts = <53 IRQ_TYPE_EDGE_RISING>;
+			hwlocks = <&smem_mutex 9>;
 			clocks = <&gcc I2C_CLK>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -536,6 +545,7 @@
 			compatible = "qcom,msm7630-i2c";
 			reg = <0xacf00000 0x1000>;
 			interrupts = <54 IRQ_TYPE_EDGE_RISING>;
+			hwlocks = <&smem_mutex 10>;
 			clocks = <&gcc I2C_2_CLK>;
 			#address-cells = <1>;
 			#size-cells = <0>;
@@ -570,6 +580,7 @@
 			compatible = "qcom,ssbi";
 			reg = <0xad900000 0x1000>;
 			qcom,controller-type = "ssbi2";
+			hwlocks = <&smem_mutex 8>;
 		};
 
 		intc: interrupt-controller@c0080000 {
