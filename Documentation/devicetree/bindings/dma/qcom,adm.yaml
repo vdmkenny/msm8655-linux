@@ -16,7 +16,15 @@ description: |
 
 properties:
   compatible:
-    const: qcom,adm
+    oneOf:
+      - const: qcom,adm
+      - const: qcom,msm7630-adm
+      - items:
+          - enum:
+              - qcom,msm7230-adm
+              - qcom,msm8255-adm
+              - qcom,msm8655-adm
+          - const: qcom,msm7630-adm
 
   reg:
     maxItems: 1
@@ -66,9 +74,22 @@ required:
   - "#dma-cells"
   - clocks
   - clock-names
-  - resets
-  - reset-names
   - qcom,ee
+
+allOf:
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: qcom,msm7630-adm
+    then:
+      properties:
+        resets: false
+        reset-names: false
+    else:
+      required:
+        - resets
+        - reset-names
 
 additionalProperties: false
 
