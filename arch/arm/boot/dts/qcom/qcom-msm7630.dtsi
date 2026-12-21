@@ -287,6 +287,10 @@
 			interrupts = <75 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&gcc UART2DM_CLK>, <&gcc UART2DM_P_CLK>;
 			clock-names = "core", "iface";
+			dmas = <&adm 4>, <&adm 11>;
+			dma-names = "tx", "rx";
+			qcom,tx-crci = <14>;
+			qcom,rx-crci = <15>;
 			status = "disabled";
 		};
 
@@ -296,6 +300,10 @@
 			interrupts = <73 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&gcc UART1DM_CLK>, <&gcc UART1DM_P_CLK>;
 			clock-names = "core", "iface";
+			dmas = <&adm 4>, <&adm 9>;
+			dma-names = "tx", "rx";
+			qcom,tx-crci = <8>;
+			qcom,rx-crci = <9>;
 			status = "disabled";
 		};
 
@@ -517,6 +525,16 @@
 			gpio-ranges = <&tlmm 0 0 182>;
 			interrupt-controller;
 			#interrupt-cells = <2>;
+		};
+
+		adm: dma-controller@ac400000 {
+			compatible = "qcom,msm7630-adm";
+			reg = <0xac400000 0x1000>;
+			interrupts = <79 IRQ_TYPE_LEVEL_HIGH>;
+			#dma-cells = <1>;
+			clocks = <&gcc ADM_CLK>, <&gcc ADM_P_CLK>;
+			clock-names = "core", "iface";
+			qcom,ee = <2>;
 		};
 
 		uart1: serial@aca00000 {

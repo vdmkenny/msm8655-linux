@@ -11,6 +11,10 @@
 	compatible = "qcom,msm8655-acc", "qcom,msm7630-acc";
 };
 
+&adm {
+	compatible = "qcom,msm8655-adm", "qcom,msm7630-adm";
+};
+
 &apcs {
 	compatible = "qcom,msm8655-apcs", "syscon";
 };
