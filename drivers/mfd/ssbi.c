@@ -12,12 +12,14 @@
 
 #include <linux/delay.h>
 #include <linux/err.h>
+#include <linux/hwspinlock.h>
 #include <linux/io.h>
 #include <linux/kernel.h>
 #include <linux/module.h>
 #include <linux/of.h>
 #include <linux/of_platform.h>
 #include <linux/platform_device.h>
+#include <linux/property.h>
 #include <linux/slab.h>
 #include <linux/ssbi.h>
 
@@ -57,6 +59,8 @@
 
 #define SSBI_TIMEOUT_US			100
 
+#define SSBI_MODEM_LOCK_MS		100
+
 enum ssbi_controller_type {
 	MSM_SBI_CTRL_SSBI = 0,
 	MSM_SBI_CTRL_SSBI2,
@@ -66,6 +70,7 @@ enum ssbi_controller_type {
 struct ssbi {
 	void __iomem		*base;
 	spinlock_t		lock;
+	struct hwspinlock	*hwlock;
 	enum ssbi_controller_type controller_type;
 	int (*read)(struct ssbi *, u16 addr, u8 *buf, int len);
 	int (*write)(struct ssbi *, u16 addr, const u8 *buf, int len);
@@ -230,6 +235,21 @@ err:
 	return ret;
 }
 
+/* The modem drives the same bus on some SoCs and arbitrates with a lock. */
+static int ssbi_lock_modem(struct ssbi *ssbi)
+{
+	if (!ssbi->hwlock)
+		return 0;
+
+	return hwspin_lock_timeout_in_atomic(ssbi->hwlock, SSBI_MODEM_LOCK_MS);
+}
+
+static void ssbi_unlock_modem(struct ssbi *ssbi)
+{
+	if (ssbi->hwlock)
+		hwspin_unlock_in_atomic(ssbi->hwlock);
+}
+
 int ssbi_read(struct device *dev, u16 addr, u8 *buf, int len)
 {
 	struct ssbi *ssbi = dev_get_drvdata(dev);
@@ -237,7 +257,11 @@ int ssbi_read(struct device *dev, u16 addr, u8 *buf, int len)
 	int ret;
 
 	spin_lock_irqsave(&ssbi->lock, flags);
-	ret = ssbi->read(ssbi, addr, buf, len);
+	ret = ssbi_lock_modem(ssbi);
+	if (!ret) {
+		ret = ssbi->read(ssbi, addr, buf, len);
+		ssbi_unlock_modem(ssbi);
+	}
 	spin_unlock_irqrestore(&ssbi->lock, flags);
 
 	return ret;
@@ -251,7 +275,11 @@ int ssbi_write(struct device *dev, u16 addr, const u8 *buf, int len)
 	int ret;
 
 	spin_lock_irqsave(&ssbi->lock, flags);
-	ret = ssbi->write(ssbi, addr, buf, len);
+	ret = ssbi_lock_modem(ssbi);
+	if (!ret) {
+		ret = ssbi->write(ssbi, addr, buf, len);
+		ssbi_unlock_modem(ssbi);
+	}
 	spin_unlock_irqrestore(&ssbi->lock, flags);
 
 	return ret;
@@ -263,6 +291,7 @@ static int ssbi_probe(struct platform_device *pdev)
 	struct device_node *np = pdev->dev.of_node;
 	struct ssbi *ssbi;
 	const char *type;
+	int hwlock;
 
 	ssbi = devm_kzalloc(&pdev->dev, sizeof(*ssbi), GFP_KERNEL);
 	if (!ssbi)
@@ -297,6 +326,18 @@ static int ssbi_probe(struct platform_device *pdev)
 	} else {
 		ssbi->read = ssbi_read_bytes;
 		ssbi->write = ssbi_write_bytes;
+	}
+
+	if (device_property_present(&pdev->dev, "hwlocks")) {
+		hwlock = of_hwspin_lock_get_id(np, 0);
+		if (hwlock < 0)
+			return dev_err_probe(&pdev->dev, hwlock,
+					     "failed to get the modem lock\n");
+
+		ssbi->hwlock = devm_hwspin_lock_request_specific(&pdev->dev,
+								 hwlock);
+		if (!ssbi->hwlock)
+			return -ENXIO;
 	}
 
 	spin_lock_init(&ssbi->lock);
