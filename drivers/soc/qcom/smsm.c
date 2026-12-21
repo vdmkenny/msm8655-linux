@@ -10,6 +10,7 @@
 #include <linux/module.h>
 #include <linux/of_irq.h>
 #include <linux/platform_device.h>
+#include <linux/property.h>
 #include <linux/spinlock.h>
 #include <linux/regmap.h>
 #include <linux/soc/qcom/smem.h>
@@ -56,6 +57,16 @@
 #define SMSM_DEFAULT_NUM_ENTRIES	8
 #define SMSM_DEFAULT_NUM_HOSTS		3
 
+#define SMSM_HOST_MODEM			1
+
+/* Start-up states of a host, as legacy modems report and expect them. */
+#define SMSM_INIT			BIT(0)
+#define SMSM_SMDINIT			BIT(3)
+#define SMSM_RPCINIT			BIT(5)
+#define SMSM_RESET			BIT(6)
+#define SMSM_RUN			BIT(8)
+#define SMSM_READY			(SMSM_INIT | SMSM_SMDINIT | SMSM_RPCINIT)
+
 struct smsm_entry;
 struct smsm_host;
 
@@ -64,6 +75,8 @@ struct smsm_host;
  * @dev:	smsm device pointer
  * @local_host:	column in the subscription matrix representing this system
  * @num_hosts:	number of columns in the subscription matrix
+ * @handshake:	follow the modem through the legacy start-up states
+ * @modem_state: pointer to the modem's state bits, used by @handshake
  * @num_entries: number of entries in the state map and rows in the subscription
  *		matrix
  * @local_state: pointer to the local processor's state bits
@@ -81,6 +94,9 @@ struct qcom_smsm {
 
 	u32 num_hosts;
 	u32 num_entries;
+
+	bool handshake;
+	u32 *modem_state;
 
 	u32 *local_state;
 	u32 *subscription;
@@ -198,8 +214,40 @@ done:
 	return 0;
 }
 
+/*
+ * Legacy modems wait for the local host to follow them through INIT and
+ * SMDINIT, and to report RUN once the RPC router has set RPCINIT as well.
+ */
+static void smsm_handshake(struct qcom_smsm *smsm, u32 remote)
+{
+	u32 local = readl(smsm->local_state);
+	u32 set = 0;
+
+	if (!(remote & SMSM_INIT) || (remote & SMSM_RESET))
+		return;
+
+	set |= SMSM_INIT;
+	if (remote & SMSM_SMDINIT)
+		set |= SMSM_SMDINIT;
+	if (((local | set) & SMSM_READY) == SMSM_READY)
+		set |= SMSM_RUN;
+
+	smsm_update_bits(smsm, set, set);
+}
+
+static int smsm_state_update_bits(void *data, u32 mask, u32 value)
+{
+	struct qcom_smsm *smsm = data;
+
+	smsm_update_bits(smsm, mask, value);
+	if (smsm->handshake)
+		smsm_handshake(smsm, readl(smsm->modem_state));
+
+	return 0;
+}
+
 static const struct qcom_smem_state_ops smsm_state_ops = {
-	.update_bits = smsm_update_bits,
+	.update_bits = smsm_state_update_bits,
 };
 
 /**
@@ -220,6 +268,10 @@ static irqreturn_t smsm_intr(int irq, void *data)
 
 	val = readl(entry->remote_state);
 	changed = val ^ xchg(&entry->last_value, val);
+
+	if (entry->smsm->handshake &&
+	    entry->remote_state == entry->smsm->modem_state)
+		smsm_handshake(entry->smsm, val);
 
 	for_each_set_bit(i, entry->irq_enabled, 32) {
 		if (!(changed & BIT(i)))
@@ -609,6 +661,8 @@ static int qcom_smsm_probe(struct platform_device *pdev)
 
 	/* Setup the reference to the local state bits */
 	smsm->local_state = states + smsm->local_host;
+	smsm->modem_state = states + SMSM_HOST_MODEM;
+	smsm->handshake = device_is_compatible(&pdev->dev, "qcom,msm7630-smsm");
 	if (intr_mask)
 		smsm->subscription = intr_mask +
 				     smsm->local_host * smsm->num_hosts;
@@ -648,6 +702,9 @@ static int qcom_smsm_probe(struct platform_device *pdev)
 		if (ret < 0)
 			goto unwind_interfaces;
 	}
+
+	if (smsm->handshake)
+		smsm_handshake(smsm, readl(smsm->modem_state));
 
 	platform_set_drvdata(pdev, smsm);
 	of_node_put(local_node);
