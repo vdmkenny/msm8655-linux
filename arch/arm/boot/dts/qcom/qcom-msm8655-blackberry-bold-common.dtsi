@@ -76,7 +76,7 @@
 
 &mdp {
 	/* Placeholder: the reference board runs the core clock at this rate. */
-	assigned-clocks = <&pcom PCOM_MDP_CLK>;
+	assigned-clocks = <&gcc MDP_CLK>;
 	assigned-clock-rates = <122880000>;
 	status = "okay";
 };

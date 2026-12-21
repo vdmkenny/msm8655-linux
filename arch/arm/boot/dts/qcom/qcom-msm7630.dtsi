@@ -320,9 +320,9 @@
 			compatible = "qcom,msm7630-mdp";
 			reg = <0xa3f00000 0xf0000>;
 			interrupts = <80 IRQ_TYPE_LEVEL_HIGH>;
-			clocks = <&pcom PCOM_MDP_CLK>,
-				 <&pcom PCOM_MDP_P_CLK>;
-			clock-names = "core", "iface";
+			clocks = <&gcc MDP_CLK>, <&gcc MDP_P_CLK>,
+				 <&gcc AXI_MDP_CLK>;
+			clock-names = "core", "iface", "bus";
 			status = "disabled";
 
 			port {
@@ -558,11 +558,11 @@
 			compatible = "qcom,msm7630-mddi";
 			reg = <0xad600000 0x1000>;
 			interrupts = <44 IRQ_TYPE_LEVEL_HIGH>;
-			clocks = <&pcom PCOM_PMDH_CLK>,
-				 <&pcom PCOM_PMDH_P_CLK>;
-			clock-names = "core", "iface";
-			assigned-clocks = <&pcom PCOM_PMDH_CLK>;
-			assigned-clock-rates = <49000000>;
+			clocks = <&gcc PMDH_CLK>, <&gcc PMDH_P_CLK>,
+				 <&gcc AXI_LI_ADSP_A_CLK>;
+			clock-names = "core", "iface", "bus";
+			assigned-clocks = <&gcc PMDH_CLK>;
+			assigned-clock-rates = <49152000>;
 			status = "disabled";
 		};
 
