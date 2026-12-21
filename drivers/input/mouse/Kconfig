@@ -213,6 +213,18 @@ config MOUSE_SERIAL
 	  To compile this driver as a module, choose M here: the
 	  module will be called sermouse.
 
+config MOUSE_ADBS_A320
+	tristate "Avago ADBS-A320 optical finger navigation sensor"
+	depends on I2C
+	select REGMAP_I2C
+	help
+	  Say Y here to support the Avago ADBS-A320 optical finger
+	  navigation sensor, the trackpad of several handsets, on its
+	  two-wire interface.
+
+	  To compile this driver as a module, choose M here: the module
+	  will be called adbs-a320.
+
 config MOUSE_APPLETOUCH
 	tristate "Apple USB Touchpad support"
 	depends on USB_ARCH_HAS_HCD
