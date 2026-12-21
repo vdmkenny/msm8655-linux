@@ -13,11 +13,25 @@ maintainers:
 
 allOf:
   - $ref: /schemas/i2c/i2c-controller.yaml#
+  - if:
+      properties:
+        compatible:
+          contains:
+            const: qcom,msm7630-i2c-qup
+    then:
+      properties:
+        interrupts:
+          minItems: 3
+    else:
+      properties:
+        interrupts:
+          maxItems: 1
 
 properties:
   compatible:
     enum:
       - qcom,i2c-qup-v1.1.1     # for 8660, 8960 and 8064
+      - qcom,msm7630-i2c-qup    # for 7230, 7630, 8255 and 8655
       - qcom,i2c-qup-v2.1.1     # for 8974 v1
       - qcom,i2c-qup-v2.2.1     # for 8974 v2 and later
 
@@ -44,7 +58,11 @@ properties:
     maxItems: 1
 
   interrupts:
-    maxItems: 1
+    minItems: 1
+    items:
+      - description: Combined interrupt, or the input one of three
+      - description: Output
+      - description: Error
 
   pinctrl-0: true
   pinctrl-1: true
