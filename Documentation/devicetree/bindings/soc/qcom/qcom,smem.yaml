@@ -51,14 +51,12 @@ required:
 
 allOf:
   - if:
-      properties:
-        compatible:
-          contains:
-            const: qcom,msm7630-smem
+      not:
+        properties:
+          compatible:
+            contains:
+              const: qcom,msm7630-smem
     then:
-      properties:
-        hwlocks: false
-    else:
       required:
         - hwlocks
 
