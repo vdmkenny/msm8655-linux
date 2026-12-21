@@ -28,6 +28,18 @@ config HWSPINLOCK_QCOM
 
 	  If unsure, say N.
 
+config HWSPINLOCK_QCOM_SMEM
+	tristate "Qualcomm MSM7x30 shared memory locks"
+	depends on ARCH_QCOM || COMPILE_TEST
+	depends on HAS_IOMEM
+	help
+	  Say y here to support the locks the modem and the applications
+	  processor of the Qualcomm MSM7x30 family keep inside their shared
+	  memory. Shared memory allocation and the buses both processors
+	  drive depend on them.
+
+	  If unsure, say N.
+
 config HWSPINLOCK_SPRD
 	tristate "SPRD Hardware Spinlock device"
 	depends on ARCH_SPRD || COMPILE_TEST
