@@ -19,6 +19,7 @@
 #include <linux/of_irq.h>
 #include <linux/of_dma.h>
 #include <linux/platform_device.h>
+#include <linux/property.h>
 #include <linux/reset.h>
 #include <linux/scatterlist.h>
 #include <linux/slab.h>
@@ -30,10 +31,8 @@
 #define ADM_CHAN_MULTI			0x4
 #define ADM_CI_MULTI			0x4
 #define ADM_CRCI_MULTI			0x4
-#define ADM_EE_MULTI			0x800
 #define ADM_CHAN_OFFS(chan)		(ADM_CHAN_MULTI * (chan))
-#define ADM_EE_OFFS(ee)			(ADM_EE_MULTI * (ee))
-#define ADM_CHAN_EE_OFFS(chan, ee)	(ADM_CHAN_OFFS(chan) + ADM_EE_OFFS(ee))
+#define ADM_CHAN_EE_OFFS(chan, ee)	(ADM_CHAN_OFFS(chan) + (ee))
 #define ADM_CHAN_OFFS(chan)		(ADM_CHAN_MULTI * (chan))
 #define ADM_CI_OFFS(ci)			(ADM_CHAN_OFF(ci))
 #define ADM_CH_CMD_PTR(chan, ee)	(ADM_CHAN_EE_OFFS(chan, ee))
@@ -42,11 +41,11 @@
 #define ADM_CH_STATUS_SD(chan, ee)	(0x200 + ADM_CHAN_EE_OFFS(chan, ee))
 #define ADM_CH_CONF(chan)		(0x240 + ADM_CHAN_OFFS(chan))
 #define ADM_CH_RSLT_CONF(chan, ee)	(0x300 + ADM_CHAN_EE_OFFS(chan, ee))
-#define ADM_SEC_DOMAIN_IRQ_STATUS(ee)	(0x380 + ADM_EE_OFFS(ee))
+#define ADM_SEC_DOMAIN_IRQ_STATUS(ee)	(0x380 + (ee))
 #define ADM_CI_CONF(ci)			(0x390 + (ci) * ADM_CI_MULTI)
 #define ADM_GP_CTL			0x3d8
 #define ADM_CRCI_CTL(crci, ee)		(0x400 + (crci) * ADM_CRCI_MULTI + \
-						ADM_EE_OFFS(ee))
+						(ee))
 
 /* channel status */
 #define ADM_CH_STATUS_VALID		BIT(1)
@@ -154,6 +153,16 @@ static inline struct adm_chan *to_adm_chan(struct dma_chan *common)
 	return container_of(common, struct adm_chan, vc.chan);
 }
 
+/**
+ * struct adm_data - differences between ADM generations
+ * @ee_stride:	  size of the register block of one execution environment
+ * @remote_config: another processor resets and configures the controller
+ */
+struct adm_data {
+	u32 ee_stride;
+	bool remote_config;
+};
+
 struct adm_device {
 	void __iomem *regs;
 	struct device *dev;
@@ -161,7 +170,9 @@ struct adm_device {
 	struct device_dma_parameters dma_parms;
 	struct adm_chan *channels;
 
+	const struct adm_data *data;
 	u32 ee;
+	u32 ee_offs;
 
 	struct clk *core_clk;
 	struct clk *iface_clk;
@@ -483,7 +494,7 @@ static int adm_terminate_all(struct dma_chan *chan)
 
 	/* send flush command to terminate current transaction */
 	writel_relaxed(0x0,
-		       adev->regs + ADM_CH_FLUSH_STATE0(achan->id, adev->ee));
+		       adev->regs + ADM_CH_FLUSH_STATE0(achan->id, adev->ee_offs));
 
 	spin_unlock_irqrestore(&achan->vc.lock, flags);
 
@@ -533,22 +544,23 @@ static void adm_start_dma(struct adm_chan *achan)
 
 	if (!achan->initialized) {
 		/* enable interrupts */
-		writel(ADM_CH_CONF_SHADOW_EN |
-		       ADM_CH_CONF_PERM_MPU_CONF |
-		       ADM_CH_CONF_MPU_DISABLE |
-		       ADM_CH_CONF_SEC_DOMAIN(adev->ee),
-		       adev->regs + ADM_CH_CONF(achan->id));
+		if (!adev->data->remote_config)
+			writel(ADM_CH_CONF_SHADOW_EN |
+			       ADM_CH_CONF_PERM_MPU_CONF |
+			       ADM_CH_CONF_MPU_DISABLE |
+			       ADM_CH_CONF_SEC_DOMAIN(adev->ee),
+			       adev->regs + ADM_CH_CONF(achan->id));
 
 		writel(ADM_CH_RSLT_CONF_IRQ_EN | ADM_CH_RSLT_CONF_FLUSH_EN,
-		       adev->regs + ADM_CH_RSLT_CONF(achan->id, adev->ee));
+		       adev->regs + ADM_CH_RSLT_CONF(achan->id, adev->ee_offs));
 
 		achan->initialized = 1;
 	}
 
 	/* set the crci block size if this transaction requires CRCI */
-	if (async_desc->crci) {
+	if (async_desc->crci && !adev->data->remote_config) {
 		writel(async_desc->mux | async_desc->blk_size,
-		       adev->regs + ADM_CRCI_CTL(async_desc->crci, adev->ee));
+		       adev->regs + ADM_CRCI_CTL(async_desc->crci, adev->ee_offs));
 	}
 
 	/* make sure IRQ enable doesn't get reordered */
@@ -556,7 +568,7 @@ static void adm_start_dma(struct adm_chan *achan)
 
 	/* write next command list out to the CMD FIFO */
 	writel(ALIGN(async_desc->dma_addr, ADM_DESC_ALIGN) >> 3,
-	       adev->regs + ADM_CH_CMD_PTR(achan->id, adev->ee));
+	       adev->regs + ADM_CH_CMD_PTR(achan->id, adev->ee_offs));
 }
 
 /**
@@ -574,7 +586,7 @@ static irqreturn_t adm_dma_irq(int irq, void *data)
 	unsigned long flags;
 
 	srcs = readl_relaxed(adev->regs +
-			ADM_SEC_DOMAIN_IRQ_STATUS(adev->ee));
+			ADM_SEC_DOMAIN_IRQ_STATUS(adev->ee_offs));
 
 	for (i = 0; i < ADM_MAX_CHANNELS; i++) {
 		struct adm_chan *achan = &adev->channels[i];
@@ -582,14 +594,14 @@ static irqreturn_t adm_dma_irq(int irq, void *data)
 
 		if (srcs & BIT(i)) {
 			status = readl_relaxed(adev->regs +
-					       ADM_CH_STATUS_SD(i, adev->ee));
+					       ADM_CH_STATUS_SD(i, adev->ee_offs));
 
 			/* if no result present, skip */
 			if (!(status & ADM_CH_STATUS_VALID))
 				continue;
 
 			result = readl_relaxed(adev->regs +
-				ADM_CH_RSLT(i, adev->ee));
+				ADM_CH_RSLT(i, adev->ee_offs));
 
 			/* no valid results, skip */
 			if (!(result & ADM_CH_RSLT_VALID))
@@ -743,6 +755,26 @@ static struct dma_chan *adm_dma_xlate(struct of_phandle_args *dma_spec,
 	return dma_get_slave_channel(candidate);
 }
 
+static void adm_configure(struct adm_device *adev)
+{
+	u32 i;
+
+	/* reset CRCIs */
+	for (i = 0; i < 16; i++)
+		writel(ADM_CRCI_CTL_RST, adev->regs +
+			ADM_CRCI_CTL(i, adev->ee_offs));
+
+	/* configure client interfaces */
+	writel(ADM_CI_RANGE_START(0x40) | ADM_CI_RANGE_END(0xb0) |
+	       ADM_CI_BURST_8_WORDS, adev->regs + ADM_CI_CONF(0));
+	writel(ADM_CI_RANGE_START(0x2a) | ADM_CI_RANGE_END(0x2c) |
+	       ADM_CI_BURST_8_WORDS, adev->regs + ADM_CI_CONF(1));
+	writel(ADM_CI_RANGE_START(0x12) | ADM_CI_RANGE_END(0x28) |
+	       ADM_CI_BURST_8_WORDS, adev->regs + ADM_CI_CONF(2));
+	writel(ADM_GP_CTL_LP_EN | ADM_GP_CTL_LP_CNT(0xf),
+	       adev->regs + ADM_GP_CTL);
+}
+
 static int adm_dma_probe(struct platform_device *pdev)
 {
 	struct adm_device *adev;
@@ -769,6 +801,9 @@ static int adm_dma_probe(struct platform_device *pdev)
 		return ret;
 	}
 
+	adev->data = device_get_match_data(adev->dev);
+	adev->ee_offs = adev->ee * adev->data->ee_stride;
+
 	adev->core_clk = devm_clk_get(adev->dev, "core");
 	if (IS_ERR(adev->core_clk))
 		return PTR_ERR(adev->core_clk);
@@ -777,25 +812,25 @@ static int adm_dma_probe(struct platform_device *pdev)
 	if (IS_ERR(adev->iface_clk))
 		return PTR_ERR(adev->iface_clk);
 
-	adev->clk_reset = devm_reset_control_get_exclusive(&pdev->dev, "clk");
+	adev->clk_reset = devm_reset_control_get_optional_exclusive(adev->dev, "clk");
 	if (IS_ERR(adev->clk_reset)) {
 		dev_err(adev->dev, "failed to get ADM0 reset\n");
 		return PTR_ERR(adev->clk_reset);
 	}
 
-	adev->c0_reset = devm_reset_control_get_exclusive(&pdev->dev, "c0");
+	adev->c0_reset = devm_reset_control_get_optional_exclusive(adev->dev, "c0");
 	if (IS_ERR(adev->c0_reset)) {
 		dev_err(adev->dev, "failed to get ADM0 C0 reset\n");
 		return PTR_ERR(adev->c0_reset);
 	}
 
-	adev->c1_reset = devm_reset_control_get_exclusive(&pdev->dev, "c1");
+	adev->c1_reset = devm_reset_control_get_optional_exclusive(adev->dev, "c1");
 	if (IS_ERR(adev->c1_reset)) {
 		dev_err(adev->dev, "failed to get ADM0 C1 reset\n");
 		return PTR_ERR(adev->c1_reset);
 	}
 
-	adev->c2_reset = devm_reset_control_get_exclusive(&pdev->dev, "c2");
+	adev->c2_reset = devm_reset_control_get_optional_exclusive(adev->dev, "c2");
 	if (IS_ERR(adev->c2_reset)) {
 		dev_err(adev->dev, "failed to get ADM0 C2 reset\n");
 		return PTR_ERR(adev->c2_reset);
@@ -839,20 +874,8 @@ static int adm_dma_probe(struct platform_device *pdev)
 	for (i = 0; i < ADM_MAX_CHANNELS; i++)
 		adm_channel_init(adev, &adev->channels[i], i);
 
-	/* reset CRCIs */
-	for (i = 0; i < 16; i++)
-		writel(ADM_CRCI_CTL_RST, adev->regs +
-			ADM_CRCI_CTL(i, adev->ee));
-
-	/* configure client interfaces */
-	writel(ADM_CI_RANGE_START(0x40) | ADM_CI_RANGE_END(0xb0) |
-	       ADM_CI_BURST_8_WORDS, adev->regs + ADM_CI_CONF(0));
-	writel(ADM_CI_RANGE_START(0x2a) | ADM_CI_RANGE_END(0x2c) |
-	       ADM_CI_BURST_8_WORDS, adev->regs + ADM_CI_CONF(1));
-	writel(ADM_CI_RANGE_START(0x12) | ADM_CI_RANGE_END(0x28) |
-	       ADM_CI_BURST_8_WORDS, adev->regs + ADM_CI_CONF(2));
-	writel(ADM_GP_CTL_LP_EN | ADM_GP_CTL_LP_CNT(0xf),
-	       adev->regs + ADM_GP_CTL);
+	if (!adev->data->remote_config)
+		adm_configure(adev);
 
 	ret = devm_request_irq(adev->dev, adev->irq, adm_dma_irq,
 			       0, "adm_dma", adev);
@@ -917,7 +940,7 @@ static void adm_dma_remove(struct platform_device *pdev)
 		achan = &adev->channels[i];
 
 		/* mask IRQs for this channel/EE pair */
-		writel(0, adev->regs + ADM_CH_RSLT_CONF(achan->id, adev->ee));
+		writel(0, adev->regs + ADM_CH_RSLT_CONF(achan->id, adev->ee_offs));
 
 		tasklet_kill(&adev->channels[i].vc.task);
 		adm_terminate_all(&adev->channels[i].vc.chan);
@@ -929,8 +952,19 @@ static void adm_dma_remove(struct platform_device *pdev)
 	clk_disable_unprepare(adev->iface_clk);
 }
 
+static const struct adm_data adm_data = {
+	.ee_stride = 0x800,
+};
+
+/* The modem resets and configures the controller. */
+static const struct adm_data adm_msm7630_data = {
+	.ee_stride = 0x400,
+	.remote_config = true,
+};
+
 static const struct of_device_id adm_of_match[] = {
-	{ .compatible = "qcom,adm", },
+	{ .compatible = "qcom,adm", .data = &adm_data },
+	{ .compatible = "qcom,msm7630-adm", .data = &adm_msm7630_data },
 	{}
 };
 MODULE_DEVICE_TABLE(of, adm_of_match);
