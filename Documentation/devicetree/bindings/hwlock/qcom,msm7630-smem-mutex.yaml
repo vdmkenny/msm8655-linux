@@ -1,0 +1,57 @@
+# SPDX-License-Identifier: (GPL-2.0-only OR BSD-2-Clause)
+%YAML 1.2
+---
+$id: http://devicetree.org/schemas/hwlock/qcom,msm7630-smem-mutex.yaml#
+$schema: http://devicetree.org/meta-schemas/core.yaml#
+
+title: Qualcomm MSM7x30 shared memory locks
+
+maintainers:
+  - Kenny Van de Maele <kenny@kvandemaele.be>
+
+description:
+  The modem and the applications processor of the MSM7x30 family serialise
+  access to shared resources with locks that live inside their shared
+  memory. Locks 0 to 7 are the fixed lock array. Further locks are the named
+  ones the modem creates for buses both processors drive, numbered from 8 in
+  the order of qcom,dal-lock-names.
+
+properties:
+  compatible:
+    oneOf:
+      - const: qcom,msm7630-smem-mutex
+      - items:
+          - enum:
+              - qcom,msm7230-smem-mutex
+              - qcom,msm8255-smem-mutex
+              - qcom,msm8655-smem-mutex
+          - const: qcom,msm7630-smem-mutex
+
+  memory-region:
+    maxItems: 1
+    description: The shared memory region.
+
+  '#hwlock-cells':
+    const: 1
+
+  qcom,dal-lock-names:
+    $ref: /schemas/types.yaml#/definitions/string-array
+    description: Names of the locks the modem creates, at most 12 characters.
+    minItems: 1
+    maxItems: 8
+
+required:
+  - compatible
+  - memory-region
+  - '#hwlock-cells'
+
+additionalProperties: false
+
+examples:
+  - |
+    hwlock {
+        compatible = "qcom,msm7630-smem-mutex";
+        memory-region = <&smem_region>;
+        #hwlock-cells = <1>;
+        qcom,dal-lock-names = "PMIC_SSBI", "I2C02000021", "I2C02000022";
+    };
