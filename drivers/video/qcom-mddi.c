@@ -10,6 +10,7 @@
 #include <linux/bitfield.h>
 #include <linux/clk.h>
 #include <linux/completion.h>
+#include <linux/debugfs.h>
 #include <linux/delay.h>
 #include <linux/dma-mapping.h>
 #include <linux/interrupt.h>
@@ -22,6 +23,7 @@
 #include <linux/platform_device.h>
 #include <linux/property.h>
 #include <linux/regmap.h>
+#include <linux/seq_file.h>
 #include <linux/spinlock.h>
 
 #define MDDI_CMD			0x00
@@ -31,6 +33,7 @@
 #define  MDDI_CMD_DISP_IGNORE		0x0501
 #define  MDDI_CMD_SEND_REV_ENCAP	0x0600
 #define  MDDI_CMD_GET_CLIENT_CAP	0x0601
+#define  MDDI_CMD_GET_CLIENT_STATUS	0x0602
 #define  MDDI_CMD_SEND_RTD		0x0700
 #define  MDDI_CMD_LINK_ACTIVE		0x0900
 #define  MDDI_CMD_PERIODIC_REV_ENCAP	0x0a00
@@ -96,6 +99,7 @@
 #define MDDI_LIST_READ			BIT(4)
 
 #define MDDI_PKT_CLIENT_CAP		66
+#define MDDI_PKT_CLIENT_STATUS		70
 #define MDDI_PKT_REG_ACCESS		146
 
 #define MDDI_REG_ACCESS_COUNT		GENMASK(13, 0)
@@ -108,6 +112,15 @@ struct mddi_pkt_hdr {
 	__le16 length;
 	__le16 type;
 	__le16 client_id;
+} __packed;
+
+struct mddi_client_status {
+	struct mddi_pkt_hdr hdr;
+	__le16 rev_link_request;
+	u8 crc_errors;
+	u8 capability_change;
+	__le16 busy_flags;
+	__le16 crc;
 } __packed;
 
 struct mddi_reg_access {
@@ -429,6 +442,45 @@ static void mddi_log_client_cap(struct mddi *mddi)
 	mutex_unlock(&mddi->lock);
 }
 
+static int mddi_client_status_show(struct seq_file *s, void *unused)
+{
+	struct mddi *mddi = s->private;
+	const struct mddi_client_status *status;
+	const struct mddi_pkt_hdr *hdr;
+	int ret;
+
+	mutex_lock(&mddi->lock);
+
+	ret = mddi_reverse_encap(mddi, MDDI_CMD_GET_CLIENT_STATUS);
+	if (ret)
+		goto out;
+
+	hdr = mddi_find_rev_pkt(mddi, MDDI_PKT_CLIENT_STATUS);
+	if (!hdr || le16_to_cpu(hdr->length) + sizeof(hdr->length) <
+	    sizeof(*status)) {
+		ret = -EIO;
+		goto out;
+	}
+
+	status = container_of(hdr, struct mddi_client_status, hdr);
+	seq_printf(s, "reverse link request: %u\n",
+		   le16_to_cpu(status->rev_link_request));
+	seq_printf(s, "crc errors: %u\n", status->crc_errors);
+	seq_printf(s, "capability change: %#x\n", status->capability_change);
+	seq_printf(s, "busy flags: %#x\n", le16_to_cpu(status->busy_flags));
+
+out:
+	mutex_unlock(&mddi->lock);
+
+	return ret;
+}
+DEFINE_SHOW_ATTRIBUTE(mddi_client_status);
+
+static void mddi_debugfs_remove(void *data)
+{
+	debugfs_remove_recursive(data);
+}
+
 static void mddi_hw_init(struct mddi *mddi)
 {
 	writel(MDDI_CMD_RESET, mddi->base + MDDI_CMD);
@@ -481,6 +533,7 @@ static void mddi_power_down(void *data)
 static int mddi_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
+	struct dentry *debugfs;
 	struct regmap *regmap;
 	struct mddi *mddi;
 	struct clk *clk;
@@ -558,6 +611,13 @@ static int mddi_probe(struct platform_device *pdev)
 	regmap = devm_regmap_init(dev, NULL, mddi, &mddi_regmap_config);
 	if (IS_ERR(regmap))
 		return PTR_ERR(regmap);
+
+	debugfs = debugfs_create_dir(dev_name(dev), NULL);
+	debugfs_create_file("client_status", 0400, debugfs, mddi,
+			    &mddi_client_status_fops);
+	ret = devm_add_action_or_reset(dev, mddi_debugfs_remove, debugfs);
+	if (ret)
+		return ret;
 
 	return devm_of_platform_populate(dev);
 }
