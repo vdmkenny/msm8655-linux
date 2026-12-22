@@ -36,6 +36,7 @@ properties:
       - description: Core clock
       - description: Register interface clock
       - description: Bus clock the core clock depends on
+      - description: Clock of the tear sync line counter
 
   clock-names:
     minItems: 2
@@ -43,10 +44,27 @@ properties:
       - const: core
       - const: iface
       - const: bus
+      - const: vsync
 
   port:
-    $ref: /schemas/graph.yaml#/properties/port
+    $ref: /schemas/graph.yaml#/$defs/port-base
+    unevaluatedProperties: false
     description: Output to the panel on the MDDI link.
+
+    properties:
+      endpoint:
+        $ref: /schemas/graph.yaml#/$defs/endpoint-base
+        unevaluatedProperties: false
+
+        properties:
+          qcom,te-source:
+            $ref: /schemas/types.yaml#/definitions/string
+            enum:
+              - mdp_vsync_p
+            description:
+              Input that receives the tearing effect signal of the panel. When
+              given, frames start in step with the panel's scan. Needs the
+              vsync clock.
 
 required:
   - compatible
