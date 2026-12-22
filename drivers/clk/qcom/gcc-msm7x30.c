@@ -53,6 +53,7 @@
 #define SDC3_NS			SH2(0x00b4)
 #define SDC4_MD			SH2(0x00b8)
 #define SDC4_NS			SH2(0x00bc)
+#define TSIF_NS			SH2(0x00c4)
 #define TV_MD			SH2(0x00c8)
 #define TV_NS			SH2(0x00cc)
 #define  TV_NS_SRC_DIV		GENMASK(15, 14)
@@ -78,6 +79,8 @@
 #define USBH_MD			SH2(0x02bc)
 #define USBH_NS			SH2(0x02c0)
 #define  USBH_NS_CORE_FROM_SRC	BIT(15)
+#define SPI_MD			SH2(0x02c4)
+#define SPI_NS			SH2(0x02c8)
 #define CLK_HALT_STATEC		SH2(0x02d4)
 #define I2C_2_NS		SH2(0x02d8)
 #define MI2S_MD			SH2(0x02dc)
@@ -100,6 +103,9 @@
 #define  MDP_VSYNC_SRC		GENMASK(3, 2)
 #define  MDP_VSYNC_SRC_LPXO	BIT(2)
 #define UART2_NS		SH2(0x0464)
+#define USBH2_NS		SH2(0x046c)
+#define USBH3_NS		SH2(0x0470)
+#define  USBH23_NS_CORE_FROM_SRC	BIT(6)
 #define HDMI_NS			SH2(0x0484)
 #define  HDMI_NS_CFG		GENMASK(2, 0)
 #define QUP_I2C_NS		SH2(0x04f0)
@@ -2838,6 +2844,248 @@ static struct clk_branch lpa_core_clk = {
 	},
 };
 
+static struct clk_branch ce_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 6,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(6),
+		.hw.init = &(struct clk_init_data){
+			.name = "ce_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch tsif_p_clk = {
+	.halt_reg = GLBL_CLK_STATE,
+	.halt_bit = 18,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_SC,
+		.enable_mask = BIT(18),
+		.hw.init = &(struct clk_init_data){
+			.name = "tsif_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch usb_hs2_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 8,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(8),
+		.hw.init = &(struct clk_init_data){
+			.name = "usb_hs2_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch usb_hs3_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 9,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "usb_hs3_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch spi_p_clk = {
+	.halt_reg = GLBL_CLK_STATE_2,
+	.halt_bit = 10,
+	.halt_check = BRANCH_HALT_VOTED,
+	.clkr = {
+		.enable_reg = GLBL_CLK_ENA_2_SC,
+		.enable_mask = BIT(10),
+		.hw.init = &(struct clk_init_data){
+			.name = "spi_p_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&glbl_root_clk.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch tsif_ref_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 11,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = TSIF_NS,
+		.enable_mask = BIT(11) | BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "tsif_ref_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&tv_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+		},
+	},
+};
+
+static struct clk_branch usb_hs2_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 3,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = USBH2_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "usb_hs2_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&usb_hs_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch usb_hs2_core_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 28,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = USBH2_NS,
+		.enable_mask = BIT(4),
+		.hw.init = &(struct clk_init_data){
+			.name = "usb_hs2_core_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&usb_hs_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch usb_hs3_clk = {
+	.halt_reg = CLK_HALT_STATEB,
+	.halt_bit = 2,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = USBH3_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "usb_hs3_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&usb_hs_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static struct clk_branch usb_hs3_core_clk = {
+	.halt_reg = CLK_HALT_STATEA,
+	.halt_bit = 29,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = USBH3_NS,
+		.enable_mask = BIT(4),
+		.hw.init = &(struct clk_init_data){
+			.name = "usb_hs3_core_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&usb_hs_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
+static const struct freq_tbl clk_tbl_spi[] = {
+	{  9963243, P_PLL3, 4, 2, 37 },
+	{ 24576000, P_LPXO, 1 },
+	{ 26331429, P_PLL3, 4, 1, 7 },
+	{ }
+};
+
+static struct clk_rcg spi_src = {
+	.ns_reg = SPI_NS,
+	.md_reg = SPI_MD,
+	.mn = {
+		.mnctr_en_bit = 8,
+		.mnctr_reset_bit = 7,
+		.mnctr_mode_shift = 5,
+		.n_val_shift = 12,
+		.m_val_shift = 8,
+		.width = 8,
+	},
+	.p = {
+		.pre_div_shift = 3,
+		.pre_div_width = 2,
+	},
+	.s = {
+		.src_sel_shift = 0,
+		.parent_map = gcc_lpxo_pll3_map,
+	},
+	.freq_tbl = clk_tbl_spi,
+	.clkr = {
+		.enable_reg = SPI_NS,
+		.enable_mask = BIT(11),
+		.hw.init = &(struct clk_init_data){
+			.name = "spi_src",
+			.parent_data = gcc_lpxo_pll3,
+			.num_parents = ARRAY_SIZE(gcc_lpxo_pll3),
+			.ops = &clk_rcg_ops,
+		},
+	},
+};
+
+static struct clk_branch spi_clk = {
+	.halt_reg = CLK_HALT_STATEC,
+	.halt_bit = 0,
+	.halt_check = BRANCH_HALT,
+	.clkr = {
+		.enable_reg = SPI_NS,
+		.enable_mask = BIT(9),
+		.hw.init = &(struct clk_init_data){
+			.name = "spi_clk",
+			.parent_hws = (const struct clk_hw*[]){
+				&spi_src.clkr.hw
+			},
+			.num_parents = 1,
+			.ops = &clk_branch_ops,
+			.flags = CLK_SET_RATE_PARENT,
+		},
+	},
+};
+
 static struct clk_regmap *gcc_msm7x30_clks[] = {
 	[PLL1] = &pll1.clkr,
 	[PLL2] = &pll2.clkr,
@@ -2949,6 +3197,18 @@ static struct clk_regmap *gcc_msm7x30_clks[] = {
 	[SDAC_M_CLK] = &sdac_m_clk.clkr,
 	[LPA_CODEC_CLK] = &lpa_codec_clk.clkr,
 	[LPA_CORE_CLK] = &lpa_core_clk.clkr,
+	[SPI_SRC] = &spi_src.clkr,
+	[SPI_CLK] = &spi_clk.clkr,
+	[SPI_P_CLK] = &spi_p_clk.clkr,
+	[TSIF_REF_CLK] = &tsif_ref_clk.clkr,
+	[TSIF_P_CLK] = &tsif_p_clk.clkr,
+	[CE_CLK] = &ce_clk.clkr,
+	[USB_HS2_CLK] = &usb_hs2_clk.clkr,
+	[USB_HS2_CORE_CLK] = &usb_hs2_core_clk.clkr,
+	[USB_HS2_P_CLK] = &usb_hs2_p_clk.clkr,
+	[USB_HS3_CLK] = &usb_hs3_clk.clkr,
+	[USB_HS3_CORE_CLK] = &usb_hs3_core_clk.clkr,
+	[USB_HS3_P_CLK] = &usb_hs3_p_clk.clkr,
 };
 
 /* Set bits in SH2_OWN mark clocks the modem handed to the apps processor. */
@@ -3052,6 +3312,18 @@ static const struct {
 	{ SDAC_M_CLK, SH2_OWN_APPS1, 26 },
 	{ LPA_CODEC_CLK, SH2_OWN_APPS1, 23 },
 	{ LPA_CORE_CLK, SH2_OWN_APPS1, 23 },
+	{ SPI_SRC, SH2_OWN_ROW2, 1 },
+	{ SPI_CLK, SH2_OWN_ROW2, 1 },
+	{ SPI_P_CLK, SH2_OWN_ROW2, 1 },
+	{ TSIF_REF_CLK, SH2_OWN_APPS2, 5 },
+	{ TSIF_P_CLK, SH2_OWN_APPS2, 5 },
+	{ CE_CLK, SH2_OWN_GLBL, 8 },
+	{ USB_HS2_CLK, SH2_OWN_ROW1, 2 },
+	{ USB_HS2_CORE_CLK, SH2_OWN_ROW1, 2 },
+	{ USB_HS2_P_CLK, SH2_OWN_ROW1, 2 },
+	{ USB_HS3_CLK, SH2_OWN_ROW1, 4 },
+	{ USB_HS3_CORE_CLK, SH2_OWN_ROW1, 4 },
+	{ USB_HS3_P_CLK, SH2_OWN_ROW1, 4 },
 };
 
 static struct clk_hw *gcc_msm7x30_hws[] = {
@@ -3071,6 +3343,10 @@ static const struct {
 	{ UART1_SRC, UART_NS, UART_NS_SRC_MASK, 0 },
 	{ USB_HS_CORE_CLK, USBH_NS, USBH_NS_CORE_FROM_SRC,
 	  USBH_NS_CORE_FROM_SRC },
+	{ USB_HS2_CORE_CLK, USBH2_NS, USBH23_NS_CORE_FROM_SRC,
+	  USBH23_NS_CORE_FROM_SRC },
+	{ USB_HS3_CORE_CLK, USBH3_NS, USBH23_NS_CORE_FROM_SRC,
+	  USBH23_NS_CORE_FROM_SRC },
 	{ EMDH_CLK, EMDH_NS, MDH_NS_RX_DIV, MDH_NS_RX_DIV },
 	{ PMDH_CLK, PMDH_NS, MDH_NS_RX_DIV, MDH_NS_RX_DIV },
 	{ GRP_2D_SRC, GRP_2D_NS, GRP_NS_AXI_SYNC, 0 },
