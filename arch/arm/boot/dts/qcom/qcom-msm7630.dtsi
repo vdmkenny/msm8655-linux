@@ -363,8 +363,8 @@
 			reg = <0xa3f00000 0xf0000>;
 			interrupts = <80 IRQ_TYPE_LEVEL_HIGH>;
 			clocks = <&gcc MDP_CLK>, <&gcc MDP_P_CLK>,
-				 <&gcc AXI_MDP_CLK>;
-			clock-names = "core", "iface", "bus";
+				 <&gcc AXI_MDP_CLK>, <&gcc MDP_VSYNC_CLK>;
+			clock-names = "core", "iface", "bus", "vsync";
 			status = "disabled";
 
 			port {
