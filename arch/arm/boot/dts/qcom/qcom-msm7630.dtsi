@@ -469,7 +469,18 @@
 				 <&pcom PCOM_SDAC_CLK>,
 				 <&pcom PCOM_SDAC_M_CLK>,
 				 <&pcom PCOM_LPA_CODEC_CLK>,
-				 <&pcom PCOM_LPA_CORE_CLK>;
+				 <&pcom PCOM_LPA_CORE_CLK>,
+				 <&pcom PCOM_SPI_CLK>,
+				 <&pcom PCOM_SPI_P_CLK>,
+				 <&pcom PCOM_TSIF_REF_CLK>,
+				 <&pcom PCOM_TSIF_P_CLK>,
+				 <&pcom PCOM_CE_CLK>,
+				 <&pcom PCOM_USB_HS2_CLK>,
+				 <&pcom PCOM_USB_HS2_CORE_CLK>,
+				 <&pcom PCOM_USB_HS2_P_CLK>,
+				 <&pcom PCOM_USB_HS3_CLK>,
+				 <&pcom PCOM_USB_HS3_CORE_CLK>,
+				 <&pcom PCOM_USB_HS3_P_CLK>;
 			clock-names = "tcxo", "lpxo",
 				      "adm_clk",
 				      "camif_pad_p_clk",
@@ -536,7 +547,18 @@
 				      "sdac_clk",
 				      "sdac_m_clk",
 				      "lpa_codec_clk",
-				      "lpa_core_clk";
+				      "lpa_core_clk",
+				      "spi_clk",
+				      "spi_p_clk",
+				      "tsif_ref_clk",
+				      "tsif_p_clk",
+				      "ce_clk",
+				      "usb_hs2_clk",
+				      "usb_hs2_core_clk",
+				      "usb_hs2_p_clk",
+				      "usb_hs3_clk",
+				      "usb_hs3_core_clk",
+				      "usb_hs3_p_clk";
 			#clock-cells = <1>;
 		};
 
