@@ -4115,6 +4115,13 @@ F:	include/linux/cfag12864b.h
 F:	include/uapi/linux/map_to_14segment.h
 F:	include/uapi/linux/map_to_7segment.h
 
+AVAGO ADBS-A320 OPTICAL FINGER NAVIGATION DRIVER
+M:	Kenny Van de Maele <kenny@kvandemaele.be>
+L:	linux-input@vger.kernel.org
+S:	Maintained
+F:	Documentation/devicetree/bindings/input/avago,adbs-a320.yaml
+F:	drivers/input/mouse/adbs-a320.c
+
 AVAGO APDS9306 AMBIENT LIGHT SENSOR DRIVER
 M:	Subhajit Ghosh <subhajit.ghosh@tweaklogic.com>
 L:	linux-iio@vger.kernel.org
@@ -21260,6 +21267,32 @@ L:	linux-arm-msm@vger.kernel.org
 S:	Maintained
 F:	Documentation/devicetree/bindings/media/qcom,*-iris.yaml
 F:	drivers/media/platform/qcom/iris/
+
+QUALCOMM MSM7X30 AND MSM8X55 SUPPORT
+M:	Kenny Van de Maele <kenny@kvandemaele.be>
+L:	linux-arm-msm@vger.kernel.org
+S:	Maintained
+F:	Documentation/devicetree/bindings/*/*msm7630*
+F:	Documentation/devicetree/bindings/display/panel/panel-mddi.yaml
+F:	Documentation/devicetree/bindings/soc/qcom/*msm7630*
+F:	arch/arm/boot/dts/qcom/qcom-msm7630*
+F:	arch/arm/boot/dts/qcom/qcom-msm8655*
+F:	arch/arm/configs/msm7x30_defconfig
+F:	drivers/clk/qcom/*msm7x30*
+F:	drivers/clk/qcom/clk-proc-comm.c
+F:	drivers/gpu/drm/panel/panel-mddi.c
+F:	drivers/gpu/drm/tiny/qcom-mdp4-mddi.c
+F:	drivers/hwspinlock/qcom_smem_hwspinlock.c
+F:	drivers/i2c/busses/i2c-msm.c
+F:	drivers/irqchip/irq-msm-vic.c
+F:	drivers/phy/qualcomm/phy-qcom-usb-hs-45nm.c
+F:	drivers/pinctrl/qcom/pinctrl-msm7x30.c
+F:	drivers/regulator/qcom-msm7x30-saw-regulator.c
+F:	drivers/regulator/qcom-proccomm-regulator.c
+F:	drivers/soc/qcom/proc_comm.c
+F:	drivers/video/qcom-mddi.c
+F:	include/dt-bindings/clock/*msm7630*
+F:	include/linux/soc/qcom/proc_comm.h
 
 QUALCOMM NAND CONTROLLER DRIVER
 M:	Manivannan Sadhasivam <mani@kernel.org>
