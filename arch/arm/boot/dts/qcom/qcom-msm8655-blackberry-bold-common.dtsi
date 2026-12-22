@@ -4,6 +4,10 @@
  * MSM8x55 SURF and are not verified on this board.
  */
 
+#include <dt-bindings/gpio/gpio.h>
+#include <dt-bindings/input/input.h>
+#include <dt-bindings/pinctrl/qcom,pmic-gpio.h>
+
 #include "qcom-msm8655.dtsi"
 #include "pm8058.dtsi"
 
@@ -14,6 +18,31 @@
 
 	chosen {
 		stdout-path = "serial0:115200n8";
+	};
+
+	gpio-keys {
+		compatible = "gpio-keys";
+		pinctrl-0 = <&side_keys_default>;
+		pinctrl-names = "default";
+
+		key-volume-up {
+			label = "Volume Up";
+			gpios = <&pm8058_gpio 20 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_VOLUMEUP>;
+		};
+
+		key-volume-down {
+			label = "Volume Down";
+			gpios = <&pm8058_gpio 21 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_VOLUMEDOWN>;
+		};
+
+		key-lock {
+			label = "Lock";
+			gpios = <&pm8058_gpio 8 GPIO_ACTIVE_LOW>;
+			linux,code = <KEY_SCREENLOCK>;
+			wakeup-source;
+		};
 	};
 
 	/*
@@ -94,8 +123,197 @@
 	interrupts-extended = <&tlmm 27 IRQ_TYPE_LEVEL_LOW>;
 };
 
+&pm8058_gpio {
+	keypad_default: keypad-default-state {
+		sense-pins {
+			pins = "gpio1", "gpio2", "gpio3", "gpio4", "gpio5",
+			       "gpio6", "gpio7";
+			function = PMIC_GPIO_FUNC_NORMAL;
+			input-enable;
+			bias-pull-up;
+			qcom,pull-up-strength = <PMIC_GPIO_PULL_UP_30>;
+			power-source = <PM8058_GPIO_S3>;
+		};
+
+		drive-pins {
+			pins = "gpio9", "gpio10", "gpio11", "gpio12",
+			       "gpio13", "gpio14", "gpio15";
+			function = PM8058_GPIO9_26_KYPD_DRV;
+			output-low;
+			bias-disable;
+			drive-open-drain;
+			qcom,drive-strength = <PMIC_GPIO_STRENGTH_LOW>;
+			power-source = <PM8058_GPIO_S3>;
+		};
+	};
+
+	side_keys_default: side-keys-default-state {
+		pins = "gpio8", "gpio20", "gpio21";
+		function = PMIC_GPIO_FUNC_NORMAL;
+		input-enable;
+		bias-pull-up;
+		qcom,pull-up-strength = <PMIC_GPIO_PULL_UP_30>;
+		power-source = <PM8058_GPIO_S3>;
+	};
+};
+
+/*
+ * Keys are named by their position on the QWERTY keyboard; the AZERTY,
+ * QWERTZ and other layouts are a matter for the keymap in user space.
+ */
 &pm8058_keypad {
-	status = "disabled";
+	pinctrl-0 = <&keypad_default>;
+	pinctrl-names = "default";
+	keypad,num-rows = <7>;
+	keypad,num-columns = <7>;
+	debounce = <5>;
+	row-hold = <30500>;
+	linux,keymap = <
+		MATRIX_KEY(0, 0, KEY_H)
+		MATRIX_KEY(0, 1, KEY_U)
+		MATRIX_KEY(0, 2, KEY_J)
+		MATRIX_KEY(0, 3, KEY_N)
+		MATRIX_KEY(0, 4, KEY_Y)
+		MATRIX_KEY(0, 5, KEY_B)
+		MATRIX_KEY(0, 6, KEY_ENTER)
+		MATRIX_KEY(1, 0, KEY_L)
+		MATRIX_KEY(1, 1, KEY_O)
+		MATRIX_KEY(1, 2, KEY_K)
+		MATRIX_KEY(1, 3, KEY_M)
+		MATRIX_KEY(1, 4, KEY_I)
+		MATRIX_KEY(1, 5, KEY_DOLLAR)
+		MATRIX_KEY(1, 6, KEY_BACKSPACE)
+		MATRIX_KEY(2, 0, KEY_S)
+		MATRIX_KEY(2, 1, KEY_E)
+		MATRIX_KEY(2, 2, KEY_LEFTSHIFT)
+		MATRIX_KEY(2, 3, KEY_Z)
+		MATRIX_KEY(2, 4, KEY_D)
+		MATRIX_KEY(2, 5, KEY_X)
+		MATRIX_KEY(2, 6, KEY_P)
+		MATRIX_KEY(3, 0, KEY_G)
+		MATRIX_KEY(3, 1, KEY_R)
+		MATRIX_KEY(3, 2, KEY_F)
+		MATRIX_KEY(3, 3, KEY_C)
+		MATRIX_KEY(3, 4, KEY_T)
+		MATRIX_KEY(3, 5, KEY_V)
+		MATRIX_KEY(3, 6, KEY_RIGHTSHIFT)
+		MATRIX_KEY(4, 0, KEY_W)
+		MATRIX_KEY(4, 1, KEY_Q)
+		MATRIX_KEY(4, 2, KEY_0)
+		MATRIX_KEY(4, 3, KEY_SPACE)
+		MATRIX_KEY(4, 4, KEY_RIGHTALT)
+		MATRIX_KEY(4, 5, KEY_LEFTALT)
+		MATRIX_KEY(5, 0, BTN_LEFT)
+		MATRIX_KEY(5, 1, KEY_A)
+		MATRIX_KEY(5, 2, KEY_PICKUP_PHONE)
+		MATRIX_KEY(5, 3, KEY_HANGUP_PHONE)
+		MATRIX_KEY(5, 4, KEY_MENU)
+		MATRIX_KEY(5, 5, KEY_BACK)
+		MATRIX_KEY(6, 3, KEY_MUTE)
+		MATRIX_KEY(6, 4, KEY_CAMERA)
+	>;
+};
+
+&qup_i2c {
+	pinctrl-0 = <&qup_i2c_default>;
+	pinctrl-names = "default";
+	clock-frequency = <400000>;
+	status = "okay";
+
+	/* Which magnetometer is fitted varies: AMI306 here, or MAG3110. */
+	magnetometer@e {
+		compatible = "asahi-kasei,ak8974";
+		reg = <0x0e>;
+		interrupts-extended = <&tlmm 18 IRQ_TYPE_EDGE_RISING>;
+		pinctrl-0 = <&magnetometer_default>;
+		pinctrl-names = "default";
+	};
+
+	accelerometer@1d {
+		compatible = "fsl,mma8450";
+		reg = <0x1d>;
+		interrupts-extended = <&tlmm 40 IRQ_TYPE_LEVEL_LOW>;
+		pinctrl-0 = <&accelerometer_default>;
+		pinctrl-names = "default";
+	};
+
+	trackpad@3b {
+		compatible = "avago,adbs-a320";
+		reg = <0x3b>;
+		interrupts-extended = <&tlmm 51 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&tlmm 87 GPIO_ACTIVE_LOW>;
+		shutdown-gpios = <&tlmm 95 GPIO_ACTIVE_HIGH>;
+		pinctrl-0 = <&trackpad_default>;
+		pinctrl-names = "default";
+	};
+
+	light-sensor@44 {
+		compatible = "isil,isl29011";
+		reg = <0x44>;
+	};
+
+	/*
+	 * Fitted on some units. Others have a Cypress controller at 0x65 on
+	 * the same interrupt and reset lines.
+	 */
+	touchscreen@67 {
+		compatible = "syna,rmi4-i2c";
+		reg = <0x67>;
+		interrupts-extended = <&tlmm 44 IRQ_TYPE_LEVEL_LOW>;
+		reset-gpios = <&tlmm 86 GPIO_ACTIVE_LOW>;
+		syna,startup-delay-ms = <100>;
+		pinctrl-0 = <&touchscreen_default>;
+		pinctrl-names = "default";
+		#address-cells = <1>;
+		#size-cells = <0>;
+
+		rmi4-f01@1 {
+			reg = <0x1>;
+			syna,nosleep-mode = <1>;
+		};
+
+		rmi4-f11@11 {
+			reg = <0x11>;
+			syna,sensor-type = <1>;
+		};
+	};
+};
+
+&tlmm {
+	accelerometer_default: accelerometer-default-state {
+		pins = "gpio40";
+		function = "gpio";
+		bias-disable;
+		drive-strength = <2>;
+	};
+
+	magnetometer_default: magnetometer-default-state {
+		pins = "gpio18";
+		function = "gpio";
+		bias-disable;
+		drive-strength = <2>;
+	};
+
+	qup_i2c_default: qup-i2c-default-state {
+		pins = "gpio16", "gpio17";
+		function = "func2";
+		bias-disable;
+		drive-strength = <2>;
+	};
+
+	touchscreen_default: touchscreen-default-state {
+		pins = "gpio44";
+		function = "gpio";
+		bias-pull-up;
+		drive-strength = <2>;
+	};
+
+	trackpad_default: trackpad-default-state {
+		pins = "gpio51";
+		function = "gpio";
+		bias-pull-up;
+		drive-strength = <2>;
+	};
 };
 
 &uart2 {
