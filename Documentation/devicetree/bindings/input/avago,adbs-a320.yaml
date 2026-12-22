@@ -14,6 +14,9 @@ description:
   used as a trackpad in handsets. This describes it on its two-wire
   interface.
 
+allOf:
+  - $ref: /schemas/input/touchscreen/touchscreen.yaml#
+
 properties:
   compatible:
     const: avago,adbs-a320
@@ -41,6 +44,10 @@ properties:
 
   vddio-supply:
     description: Interface supply.
+
+  touchscreen-inverted-x: true
+  touchscreen-inverted-y: true
+  touchscreen-swapped-x-y: true
 
 required:
   - compatible
