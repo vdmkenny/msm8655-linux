@@ -15,6 +15,8 @@
 #include <linux/media-bus-format.h>
 #include <linux/mod_devicetable.h>
 #include <linux/module.h>
+#include <linux/of.h>
+#include <linux/of_graph.h>
 #include <linux/platform_device.h>
 
 #include <drm/clients/drm_client_setup.h>
@@ -51,6 +53,20 @@
 #define  MDP4_MDDI_PARAM_FORMAT		GENMASK(31, 16)
 #define  MDP4_MDDI_PARAM_ATTR		GENMASK(15, 0)
 #define MDP4_MDDI_DATA_XFR		0x00098
+
+#define MDP4_SYNC_CFG_PRIM		0x00100
+#define  MDP4_SYNC_CFG_HEIGHT		GENMASK(31, 21)
+#define  MDP4_SYNC_CFG_EXT_EN		BIT(20)
+#define  MDP4_SYNC_CFG_COUNTER_EN	BIT(19)
+#define  MDP4_SYNC_CFG_COUNT		GENMASK(18, 0)
+#define MDP4_VSYNC_OUT_CTRL_PRIM	0x00118
+#define MDP4_VSYNC_INIT_VAL_PRIM	0x00128
+#define MDP4_SYNC_THRESH_PRIM		0x00200
+#define  MDP4_SYNC_THRESH_CONTINUE	GENMASK(31, 16)
+#define  MDP4_SYNC_THRESH_START		GENMASK(15, 0)
+#define MDP4_TEAR_CHECK_EN		0x0020c
+#define  MDP4_TEAR_CHECK_EN_PRIM	BIT(0)
+#define MDP4_START_POS_PRIM		0x00210
 
 #define MDP4_OVLP0_CFG			0x10004
 #define  MDP4_OVLP_CFG_DIRECT_OUT	BIT(0)
@@ -117,14 +133,20 @@
 
 #define MDP4_FRAME_TIMEOUT_MS		100
 
+/* Lines around the start position in which a frame may start and go on. */
+#define MDP4_TE_START_LINES		1
+#define MDP4_TE_CONTINUE_LINES		4
+
 struct mdp4_mddi {
 	struct drm_device drm;
 	void __iomem *base;
 	struct clk *core_clk;
 	struct clk *iface_clk;
 	struct clk *bus_clk;
+	struct clk *vsync_clk;
 	int irq;
 	bool enabled;
+	bool tear_sync;
 
 	struct drm_plane plane;
 	struct drm_crtc crtc;
@@ -227,8 +249,14 @@ static int mdp4_mddi_clk_enable(struct mdp4_mddi *mdp)
 	if (ret)
 		goto err_iface;
 
+	ret = clk_prepare_enable(mdp->vsync_clk);
+	if (ret)
+		goto err_core;
+
 	return 0;
 
+err_core:
+	clk_disable_unprepare(mdp->core_clk);
 err_iface:
 	clk_disable_unprepare(mdp->iface_clk);
 err_bus:
@@ -239,6 +267,7 @@ err_bus:
 
 static void mdp4_mddi_clk_disable(struct mdp4_mddi *mdp)
 {
+	clk_disable_unprepare(mdp->vsync_clk);
 	clk_disable_unprepare(mdp->core_clk);
 	clk_disable_unprepare(mdp->iface_clk);
 	clk_disable_unprepare(mdp->bus_clk);
@@ -293,6 +322,38 @@ static void mdp4_mddi_set_output(struct mdp4_mddi *mdp)
 	writel(1, mdp->base + MDP4_MDDI_DATA_XFR);
 }
 
+/*
+ * A line counter follows the panel's scan and restarts on each tearing effect
+ * pulse. A frame starts shortly before the panel scans its first line.
+ * Controllers before revision 2.1 also need the secondary set of registers.
+ */
+static void mdp4_mddi_set_tear_sync(struct mdp4_mddi *mdp,
+				    const struct drm_display_mode *mode)
+{
+	u32 lines_per_sec = drm_mode_vrefresh(mode) * mode->vtotal;
+	u32 cfg;
+
+	if (!mdp->tear_sync || !lines_per_sec) {
+		writel(0, mdp->base + MDP4_TEAR_CHECK_EN);
+		return;
+	}
+
+	cfg = FIELD_PREP(MDP4_SYNC_CFG_HEIGHT, mode->vtotal - 1) |
+	      MDP4_SYNC_CFG_EXT_EN | MDP4_SYNC_CFG_COUNTER_EN |
+	      FIELD_PREP(MDP4_SYNC_CFG_COUNT,
+			 clk_get_rate(mdp->vsync_clk) / lines_per_sec);
+
+	writel(cfg, mdp->base + MDP4_SYNC_CFG_PRIM);
+	writel(mode->vdisplay, mdp->base + MDP4_VSYNC_INIT_VAL_PRIM);
+	writel(1, mdp->base + MDP4_VSYNC_OUT_CTRL_PRIM);
+	writel(FIELD_PREP(MDP4_SYNC_THRESH_CONTINUE, MDP4_TE_CONTINUE_LINES) |
+	       FIELD_PREP(MDP4_SYNC_THRESH_START, MDP4_TE_START_LINES),
+	       mdp->base + MDP4_SYNC_THRESH_PRIM);
+	writel(mode->vtotal - 1 - MDP4_TE_CONTINUE_LINES,
+	       mdp->base + MDP4_START_POS_PRIM);
+	writel(MDP4_TEAR_CHECK_EN_PRIM, mdp->base + MDP4_TEAR_CHECK_EN);
+}
+
 static void mdp4_mddi_crtc_atomic_enable(struct drm_crtc *crtc,
 					 struct drm_atomic_state *state)
 {
@@ -326,6 +387,7 @@ static void mdp4_mddi_crtc_atomic_enable(struct drm_crtc *crtc,
 	writel(0, mdp->base + MDP4_DMA_P_OUT_XY);
 
 	mdp4_mddi_set_output(mdp);
+	mdp4_mddi_set_tear_sync(mdp, mode);
 
 	writel(MDP4_IRQ_OVERLAY0_DONE, mdp->base + MDP4_INTR_ENABLE);
 	enable_irq(mdp->irq);
@@ -565,6 +627,30 @@ static int mdp4_mddi_modeset_init(struct mdp4_mddi *mdp)
 	return 0;
 }
 
+static int mdp4_mddi_get_te_source(struct mdp4_mddi *mdp)
+{
+	struct device *dev = mdp->drm.dev;
+	struct device_node *ep __free(device_node) =
+		of_graph_get_endpoint_by_regs(dev->of_node, 0, 0);
+	const char *source;
+
+	if (!ep || of_property_read_string(ep, "qcom,te-source", &source))
+		return 0;
+
+	if (strcmp(source, "mdp_vsync_p"))
+		return dev_err_probe(dev, -EINVAL,
+				     "unsupported tearing effect source %s\n",
+				     source);
+
+	if (!mdp->vsync_clk)
+		return dev_err_probe(dev, -EINVAL,
+				     "tear sync needs the vsync clock\n");
+
+	mdp->tear_sync = true;
+
+	return 0;
+}
+
 static int mdp4_mddi_probe(struct platform_device *pdev)
 {
 	struct device *dev = &pdev->dev;
@@ -597,6 +683,15 @@ static int mdp4_mddi_probe(struct platform_device *pdev)
 	if (IS_ERR(mdp->bus_clk))
 		return dev_err_probe(dev, PTR_ERR(mdp->bus_clk),
 				     "failed to get the bus clock\n");
+
+	mdp->vsync_clk = devm_clk_get_optional(dev, "vsync");
+	if (IS_ERR(mdp->vsync_clk))
+		return dev_err_probe(dev, PTR_ERR(mdp->vsync_clk),
+				     "failed to get the vsync clock\n");
+
+	ret = mdp4_mddi_get_te_source(mdp);
+	if (ret)
+		return ret;
 
 	mdp->irq = platform_get_irq(pdev, 0);
 	if (mdp->irq < 0)
