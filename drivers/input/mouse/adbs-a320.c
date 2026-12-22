@@ -11,6 +11,7 @@
 #include <linux/interrupt.h>
 #include <linux/module.h>
 #include <linux/pm.h>
+#include <linux/property.h>
 #include <linux/regmap.h>
 #include <linux/regulator/consumer.h>
 
@@ -37,6 +38,9 @@
 #define A320_OFN_AD_DTH_LOW	0x71
 #define A320_OFN_FPD_CTRL	0x75
 #define A320_OFN_ORIENTATION	0x77
+#define  A320_ORIENTATION_XY_SWAP	BIT(7)
+#define  A320_ORIENTATION_Y_INV		BIT(6)
+#define  A320_ORIENTATION_X_INV		BIT(5)
 
 #define A320_PRODUCT_ID_VALUE	0x83
 #define A320_MOTION_MOT		BIT(7)
@@ -54,6 +58,7 @@ struct a320 {
 	struct input_dev *input;
 	struct gpio_desc *reset;
 	struct gpio_desc *shutdown;
+	u8 orientation;
 };
 
 /* The values the data sheet gives for power-up. */
@@ -145,6 +150,13 @@ static int a320_power_up(struct a320 *a320)
 	if (ret)
 		return ret;
 
+	if (a320->orientation) {
+		ret = regmap_write(a320->regmap, A320_OFN_ORIENTATION,
+				   a320->orientation);
+		if (ret)
+			return ret;
+	}
+
 	ret = a320_read_motion(a320, false);
 	if (ret)
 		return ret;
@@ -174,6 +186,13 @@ static int a320_probe(struct i2c_client *client)
 	a320->regmap = devm_regmap_init_i2c(client, &a320_regmap_config);
 	if (IS_ERR(a320->regmap))
 		return PTR_ERR(a320->regmap);
+
+	if (device_property_read_bool(dev, "touchscreen-inverted-x"))
+		a320->orientation |= A320_ORIENTATION_X_INV;
+	if (device_property_read_bool(dev, "touchscreen-inverted-y"))
+		a320->orientation |= A320_ORIENTATION_Y_INV;
+	if (device_property_read_bool(dev, "touchscreen-swapped-x-y"))
+		a320->orientation |= A320_ORIENTATION_XY_SWAP;
 
 	a320->reset = devm_gpiod_get_optional(dev, "reset", GPIOD_OUT_LOW);
 	if (IS_ERR(a320->reset))
