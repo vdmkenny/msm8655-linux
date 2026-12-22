@@ -112,5 +112,17 @@
 #define SDAC_M_CLK			107
 #define LPA_CODEC_CLK			108
 #define LPA_CORE_CLK			109
+#define SPI_SRC				110
+#define SPI_CLK				111
+#define SPI_P_CLK			112
+#define TSIF_REF_CLK			113
+#define TSIF_P_CLK			114
+#define CE_CLK				115
+#define USB_HS2_CLK			116
+#define USB_HS2_CORE_CLK		117
+#define USB_HS2_P_CLK			118
+#define USB_HS3_CLK			119
+#define USB_HS3_CORE_CLK		120
+#define USB_HS3_P_CLK			121
 
 #endif

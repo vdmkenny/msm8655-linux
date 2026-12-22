@@ -31,7 +31,7 @@ properties:
 
   clocks:
     minItems: 2
-    maxItems: 68
+    maxItems: 79
     description:
       The 19.2 MHz TCXO and the 24.576 MHz LPXO, optionally followed by the
       proc_comm version of any clock this controller provides. The modem
@@ -40,7 +40,7 @@ properties:
 
   clock-names:
     minItems: 2
-    maxItems: 68
+    maxItems: 79
     description:
       The names tcxo and lpxo, then the name of the clock each further
       entry stands in for.
